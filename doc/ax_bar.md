@@ -7,6 +7,9 @@ Calling forms:
 - `ax_bar(categories, values)` — string category list + numeric value list
 - `ax_bar(values)` — just values (auto-numbered 1, 2, 3, ...)
 
+Heights must be numeric; exact constants such as `sqrt(2)` are fine.  A
+height that isn't a number is an error naming its index.
+
 For multiple series, use different `name` options and `bar_mode` layout option.
 
 #### Examples
@@ -36,6 +39,15 @@ ax_draw2d(
   name="Product A", ax_bar(["Jan","Feb","Mar"], [30,40,35]),
   name="Product B", ax_bar(["Jan","Feb","Mar"], [20,25,30]),
   bar_mode="stack"
+)$
+
+/* Heights that follow a slider (needs the reactive package) */
+load("distrib")$
+load("reactive")$
+m : widget_slider("m", 0.1, 5)$
+ax_draw2d(
+  ax_bar(makelist(i, i, 0, 10), makelist(float(pdf_poisson(i, m)), i, 0, 10)),
+  title="Poisson probabilities"
 )$
 ```
 

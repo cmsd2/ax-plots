@@ -50,7 +50,9 @@ redraw the plot at each frame.
 With the `numerics` package loaded, an animated 2D `explicit` is sampled
 for all frames at once by `numerics`' `compile_grid`, which is several times
 faster for long animations.  This needs a `numerics` with `compile_grid`
-(published to the mxpm index on 2026-10-19).
+(published to the mxpm index on 2026-10-19).  An `explicit` whose expression
+contains an `if` is sampled frame by frame instead, since `compile_grid`
+doesn't decide the `if`.
 
 #### Playback options
 

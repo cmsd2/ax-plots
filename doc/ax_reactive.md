@@ -42,6 +42,17 @@ ax_draw3d(explicit(sin(widget_slider("kx", 0.2, 3) * x) * cos(y),
 
 The `examples/reactive-sliders.macnb` notebook has more.
 
+An expression with a signal may hold an `if` that depends on it.
+`pdf_poisson(i, m)` is one, since `distrib` checks `m` before computing.
+The `if` is decided each time the plot is drawn, with the signal's current
+value (see Conditional Expressions under `ax_draw2d`).
+
+Such expressions are built while the signal is still symbolic, so they skip
+checks a call with a number would make.  `pdf_binomial(3, 10, p)` with
+`p = 1.5` is an error, but built with a slider for `p` and drawn at 1.5 it
+gives a negative value.  Keep each slider's range inside the values its
+parameter accepts.
+
 #### How it works
 
 A plot whose objects contain signals carries a `_reactive` block listing
