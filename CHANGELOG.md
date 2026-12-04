@@ -18,6 +18,13 @@ compatibility).
 - **`ax_bar` and `ax_histogram` check their data**: a height or data value
   with no numeric value is an error naming its index, as for `points` and
   `lines`, instead of a silent null.
+- **Package locals no longer shadow user globals**: Maxima binds variables
+  dynamically, so a user function called while a plot was drawn saw the
+  package's locals (`a`, `n`, `h`, `c` and so on) in place of the user's
+  globals of the same names.  Every local of a function that can be on the
+  stack when user code runs is now named `_ax_...`.  The same applied to
+  `legend_orientation = h`, whose `h` could read a caller's local; it is
+  now compared quoted.
 
 ## [0.3.0] - 2026-11-27
 
