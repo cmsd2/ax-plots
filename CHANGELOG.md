@@ -25,6 +25,15 @@ compatibility).
   stack when user code runs is now named `_ax_...`.  The same applied to
   `legend_orientation = h`, whose `h` could read a caller's local; it is
   now compared quoted.
+- **User globals named like options, objects or colours**: the package
+  compared option names (`title`, `nticks`, ...), object names (`explicit`,
+  `points`, ...) and colour names (`red`, ...) unquoted, so a global such
+  as `title: "..."` made `'title = ...` silently do nothing.  They are now
+  quoted throughout, including the name lists.  A call site still quotes
+  an option name when a global of that name exists, e.g.
+  `'title = "My plot"`, since Maxima evaluates the arguments first.  Draw
+  objects are written unquoted, so a variable named after one (`points`,
+  `lines`, `label`, ...) still breaks calls to it and needs another name.
 
 ## [0.3.0] - 2026-11-27
 

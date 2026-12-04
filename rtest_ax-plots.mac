@@ -879,6 +879,24 @@ errcatch(ax__trace_bar_2d(ax_bar([1, 2], [1, q]), ax__default_style()));
 ax__can_fast_sample_2d([explicit(if x > 0 then k*x else -x, x, -1, 1), ax__default_style()]);
 false;
 
+/* --- user globals named like options, objects or colours ----------------- */
+
+/* option, object and colour names are compared quoted, so a user's globals
+   of the same names don't change a plot (a call site quotes its own option
+   names, as in 'title = ...).  The objects here are built with funmake, as
+   ax_plot2d builds its explicit(), since a call to explicit would use the
+   global's value. */
+block([title: "my title", explicit: 5, red: 3, nticks: 7],
+  [numberp(ssearch("ZQXtitle", ax__build_layout_2d(['title = "ZQXtitle"]))),
+   ax__is_draw_object(funmake('explicit, [x, x, 0, 1])),
+   ax__color_to_css('red),
+   ax__style_get(ax__default_style(), 'nticks),
+   ax_plot2d(x^2, [x, 0, 1]),
+   numberp(ssearch("\"y\":[0.0,0.5,1.0]",
+     ax__build_trace_2d(funmake('explicit, [x, x, 0, 1]),
+                        ax__apply_option(ax__default_style(), 'nticks = 3))))]);
+[true, true, "red", 500, done, true];
+
 /* --- numerics (optional): ndarray inputs and the animate fast path ------ */
 
 /* numerics is optional.  Without it, each test that needs it is skipped by
