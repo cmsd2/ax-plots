@@ -7,6 +7,17 @@ compatibility).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Added
+
+- **Calling conventions in the docs**: a section in the introduction sets
+  out the rules the functions follow.  Draw objects take each variable and
+  its range as separate arguments, as in `draw`; `ax_plot2d`, `ax_polar`
+  and `animate` take a `[var, lo, hi]` list, as `plot2d` does.  Data comes
+  x before y, labels come after the data, and option names are written
+  unquoted unless a variable shares the name.
+
 ### Fixed
 
 - **If-expressions plot as numbers**: a value such as `pdf_poisson(i, m)`
@@ -153,7 +164,8 @@ The first version, unchanged in number while these were added:
 - Reactive views: plots containing `reactive` signals carry `_reactive`
   metadata, so a host can show widgets and redraw the plot.
 
-[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/cmsd2/ax-plots/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cmsd2/ax-plots/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/cmsd2/ax-plots/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/cmsd2/ax-plots/compare/a721119...v0.2.0
