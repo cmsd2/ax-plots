@@ -14,6 +14,41 @@ load("stringproc")$
 load("ax-plots-index.lisp")$
 
 /* ========================================================================
+ * Numeric values
+ * ======================================================================== */
+
+/* Choose the branch of each if-expression whose conditions no longer
+   contain variables, e.g. once a sample point or a signal value has been
+   substituted.  float() alone leaves `if 0.1 > 0 then ...` as it is, so
+   pdf_poisson(i, signal) or a piecewise explicit() would plot as nulls.
+
+   Maxima's own if makes the choice, so the branch is the one Maxima would
+   take: each branch is replaced by its position before the probe is
+   evaluated, which evaluates only the conditions.  The chosen branch comes
+   from the original expression and is not evaluated, so the caller's
+   symbols are never evaluated a second time (a full ev would also see this
+   package's local variables, such as the samplers' h and i).  An if that
+   Maxima leaves undecided, or whose probe signals an error, is kept.
+
+   An if without an else stores the parser's placeholder symbol $false as
+   its else branch, which only evaluation turns into false; it is the only
+   symbol that prints as false and isn't the boolean. */
+ax__fold_if(e) :=
+  if mapatom(e) or freeof("if", e) then e
+  else if op(e) = "if" then block([a: args(e), probe, r, c],
+    if some(lambda([k], listofvars(a[k]) # []), makelist(k, k, 1, length(a), 2))
+      then return(map(ax__fold_if, e)),
+    probe: apply("if", makelist(if oddp(k) then a[k] else k, k, 1, length(a))),
+    r: errcatch(block([prederror: false], ev(probe))),
+    if r = [] or not integerp(first(r)) then return(if r = [] then e else map(ax__fold_if, e)),
+    c: a[first(r)],
+    if symbolp(c) and string(c) = "false" then false else ax__fold_if(c))
+  else map(ax__fold_if, e)$
+
+/* float() after resolving if-expressions with constant conditions */
+ax__num(e) := float(ax__fold_if(e))$
+
+/* ========================================================================
  * JSON builder helpers
  * ======================================================================== */
 
@@ -26,7 +61,7 @@ ax__float_to_json(v) :=
       if abs(fv) = inf or fv # fv then "null"
       else string(fv))
   )
-  else block([fv: float(v)],
+  else block([fv: ax__num(v)],
     if numberp(fv) then ax__float_to_json(fv) else "null")$
 
 /* Convert a list of numbers to a JSON array string: "[1.0,2.0,3.0]" */
@@ -292,7 +327,7 @@ ax__with_options(obj, opts) := block([a, k],
 ax__check_numeric_data(lst, objname, axis) := block([i: 0, fv],
   for v in lst do (
     i: i + 1,
-    fv: float(v),
+    fv: ax__num(v),
     if not numberp(fv) and not member(v, [false, inf, minf, und, ind]) then
       error(sconcat(objname, ": ", axis, " value #", i, " is not numeric: ", string(v)))
   ),
@@ -302,52 +337,51 @@ ax__check_numeric_data(lst, objname, axis) := block([i: 0, fv],
  * Sampling helpers
  * ======================================================================== */
 
+/* Value of EXPR at one point, given as a list of var = value equations,
+   or GAP where it has no numeric value (an error, a pole, a free symbol) */
+ax__value_at(subs, expr, gap) := block([v: errcatch(ax__num(subst(subs, expr)))],
+  if v = [] then gap else first(v))$
+
+/* Values of EXPR at each of VALS for VAR, with false for gaps */
+ax__values_along(expr, var, vals) :=
+  map(lambda([p], ax__value_at([var = p], expr, false)), vals)$
+
+/* Values of EXPR on a grid: one row per OUTER value, one column per INNER
+   value, so rows[j][i] = EXPR at outer_vals[j], inner_vals[i] */
+ax__values_on_grid(expr, outer_var, outer_vals, inner_var, inner_vals, gap) :=
+  map(lambda([o],
+        map(lambda([p], ax__value_at([outer_var = o, inner_var = p], expr, gap)),
+            inner_vals)),
+      outer_vals)$
+
 /* Sample a 1-variable expression: returns [xs, ys] */
 ax__sample_1d(expr, var, lo, hi, n) := block(
-  [h, xs, ys, xv, yv],
+  [h, xs],
   lo: float(lo), hi: float(hi),
   h: (hi - lo) / (n - 1),
   xs: makelist(lo + i * h, i, 0, n - 1),
-  ys: makelist(
-    block([yv: errcatch(float(subst(xs[i+1], var, expr)))],
-      if yv = [] then false else first(yv)),
-    i, 0, n - 1),
-  [xs, ys])$
+  [xs, ax__values_along(expr, var, xs)])$
 
 /* Sample a 2-variable expression for surface/contour: returns [xs, ys, z_matrix].
    Rows run over y and columns over x, so z_matrix[j][i] = f(xs[i], ys[j]),
    which is the orientation Plotly expects for z. */
 ax__sample_2d(expr, xvar, xlo, xhi, yvar, ylo, yhi, nx, ny) := block(
-  [xstep, ystep, xs, ys, zmat, zv],
+  [xstep, ystep, xs, ys],
   xlo: float(xlo), xhi: float(xhi),
   ylo: float(ylo), yhi: float(yhi),
   xstep: (xhi - xlo) / (nx - 1),
   ystep: (yhi - ylo) / (ny - 1),
   xs: makelist(xlo + i * xstep, i, 0, nx - 1),
   ys: makelist(ylo + j * ystep, j, 0, ny - 1),
-  zmat: makelist(
-    makelist(
-      block([zv: errcatch(float(subst([xvar = xs[i+1], yvar = ys[j+1]], expr)))],
-        if zv = [] then false else first(zv)),
-      i, 0, nx - 1),
-    j, 0, ny - 1),
-  [xs, ys, zmat])$
+  [xs, ys, ax__values_on_grid(expr, yvar, ys, xvar, xs, false)])$
 
 /* Sample a parametric curve: returns [xs, ys] */
 ax__sample_parametric_2d(xexpr, yexpr, tvar, tlo, thi, n) := block(
-  [h, ts, xs, ys, xv, yv],
+  [h, ts],
   tlo: float(tlo), thi: float(thi),
   h: (thi - tlo) / (n - 1),
   ts: makelist(tlo + i * h, i, 0, n - 1),
-  xs: makelist(
-    block([xv: errcatch(float(subst(ts[i+1], tvar, xexpr)))],
-      if xv = [] then false else first(xv)),
-    i, 0, n - 1),
-  ys: makelist(
-    block([yv: errcatch(float(subst(ts[i+1], tvar, yexpr)))],
-      if yv = [] then false else first(yv)),
-    i, 0, n - 1),
-  [xs, ys])$
+  map(lambda([e], ax__values_along(e, tvar, ts)), [xexpr, yexpr]))$
 
 /* Sample an implicit equation f(x,y)=0 on a grid: returns [xs, ys, z_matrix]
    where z_matrix contains lhs-rhs evaluated on the grid, suitable for
@@ -362,83 +396,42 @@ ax__sample_implicit_2d(eqn, xvar, xlo, xhi, yvar, ylo, yhi, n) := block(
 /* Sample a vector field (Fx, Fy) on a 2D grid.
    Returns [xs, ys, fxmat, fymat] where fxmat[i][j] = Fx(xs[i], ys[j]). */
 ax__sample_vector_field_2d(fxexpr, fyexpr, xvar, xlo, xhi, yvar, ylo, yhi, ng) := block(
-  [xstep, ystep, xs, ys, fxmat, fymat],
+  [xstep, ystep, xs, ys],
   xlo: float(xlo), xhi: float(xhi),
   ylo: float(ylo), yhi: float(yhi),
   xstep: (xhi - xlo) / (ng - 1),
   ystep: (yhi - ylo) / (ng - 1),
   xs: makelist(xlo + i * xstep, i, 0, ng - 1),
   ys: makelist(ylo + j * ystep, j, 0, ng - 1),
-  fxmat: makelist(
-    makelist(
-      block([fxv: errcatch(float(subst([xvar = xs[i+1], yvar = ys[j+1]], fxexpr)))],
-        if fxv = [] then 0.0 else first(fxv)),
-      j, 0, ng - 1),
-    i, 0, ng - 1),
-  fymat: makelist(
-    makelist(
-      block([fyv: errcatch(float(subst([xvar = xs[i+1], yvar = ys[j+1]], fyexpr)))],
-        if fyv = [] then 0.0 else first(fyv)),
-      j, 0, ng - 1),
-    i, 0, ng - 1),
-  [xs, ys, fxmat, fymat])$
+  append([xs, ys],
+         map(lambda([e], ax__values_on_grid(e, xvar, xs, yvar, ys, 0.0)), [fxexpr, fyexpr])))$
 
 /* Sample a 3D parametric curve: returns [xs, ys, zs] */
 ax__sample_parametric_3d(xexpr, yexpr, zexpr, tvar, tlo, thi, n) := block(
-  [h, ts, xs, ys, zs],
+  [h, ts],
   tlo: float(tlo), thi: float(thi),
   h: (thi - tlo) / (n - 1),
   ts: makelist(tlo + i * h, i, 0, n - 1),
-  xs: makelist(
-    block([xv: errcatch(float(subst(ts[i+1], tvar, xexpr)))],
-      if xv = [] then false else first(xv)),
-    i, 0, n - 1),
-  ys: makelist(
-    block([yv: errcatch(float(subst(ts[i+1], tvar, yexpr)))],
-      if yv = [] then false else first(yv)),
-    i, 0, n - 1),
-  zs: makelist(
-    block([zv: errcatch(float(subst(ts[i+1], tvar, zexpr)))],
-      if zv = [] then false else first(zv)),
-    i, 0, n - 1),
-  [xs, ys, zs])$
+  map(lambda([e], ax__values_along(e, tvar, ts)), [xexpr, yexpr, zexpr]))$
 
 /* Sample a parametric surface: returns [xmat, ymat, zmat] where each is a 2D matrix.
    Evaluates x(u,v), y(u,v), z(u,v) over a nu×nv grid. */
 ax__sample_parametric_surface(xexpr, yexpr, zexpr, uvar, ulo, uhi, vvar, vlo, vhi, nu, nv) := block(
-  [ustep, vstep, us, vs, xmat, ymat, zmat],
+  [ustep, vstep, us, vs],
   ulo: float(ulo), uhi: float(uhi),
   vlo: float(vlo), vhi: float(vhi),
   ustep: (uhi - ulo) / (nu - 1),
   vstep: (vhi - vlo) / (nv - 1),
   us: makelist(ulo + i * ustep, i, 0, nu - 1),
   vs: makelist(vlo + j * vstep, j, 0, nv - 1),
-  xmat: makelist(
-    makelist(
-      block([xv: errcatch(float(subst([uvar = us[i+1], vvar = vs[j+1]], xexpr)))],
-        if xv = [] then false else first(xv)),
-      j, 0, nv - 1),
-    i, 0, nu - 1),
-  ymat: makelist(
-    makelist(
-      block([yv: errcatch(float(subst([uvar = us[i+1], vvar = vs[j+1]], yexpr)))],
-        if yv = [] then false else first(yv)),
-      j, 0, nv - 1),
-    i, 0, nu - 1),
-  zmat: makelist(
-    makelist(
-      block([zv: errcatch(float(subst([uvar = us[i+1], vvar = vs[j+1]], zexpr)))],
-        if zv = [] then false else first(zv)),
-      j, 0, nv - 1),
-    i, 0, nu - 1),
-  [xmat, ymat, zmat])$
+  map(lambda([e], ax__values_on_grid(e, uvar, us, vvar, vs, false)), [xexpr, yexpr, zexpr]))$
 
 /* Sample f(x,y,z) on a 3D grid for isosurface rendering.
    Returns [xs_flat, ys_flat, zs_flat, vals_flat] as flat arrays
    (Plotly isosurface format: one value per grid point). */
 ax__sample_3d(expr, xvar, xlo, xhi, yvar, ylo, yhi, zvar, zlo, zhi, n) := block(
   [xstep, ystep, zstep, xpts, ypts, zpts, total,
-   xs_flat, ys_flat, zs_flat, vals_flat, idx, fv],
+   xs_flat, ys_flat, zs_flat, vals_flat, idx],
   xlo: float(xlo), xhi: float(xhi),
   ylo: float(ylo), yhi: float(yhi),
   zlo: float(zlo), zhi: float(zhi),
@@ -462,8 +455,7 @@ ax__sample_3d(expr, xvar, xlo, xhi, yvar, ylo, yhi, zvar, zlo, zhi, n) := block(
         xs_flat[idx]: xpts[i],
         ys_flat[idx]: ypts[j],
         zs_flat[idx]: zpts[k],
-        fv: errcatch(float(subst([xvar = xpts[i], yvar = ypts[j], zvar = zpts[k]], expr))),
-        vals_flat[idx]: if fv = [] then false else first(fv)
+        vals_flat[idx]: ax__value_at([xvar = xpts[i], yvar = ypts[j], zvar = zpts[k]], expr, false)
       ),
   [xs_flat, ys_flat, zs_flat, vals_flat])$
 
@@ -471,7 +463,7 @@ ax__sample_3d(expr, xvar, xlo, xhi, yvar, ylo, yhi, zvar, zlo, zhi, n) := block(
    Returns [xs, ys, zs, us, vs, ws] as flat arrays (Plotly cone format). */
 ax__sample_vector_field_3d(fxexpr, fyexpr, fzexpr, xvar, xlo, xhi, yvar, ylo, yhi, zvar, zlo, zhi, ng) := block(
   [xstep, ystep, zstep, xpts, ypts, zpts, total, idx,
-   xs_flat, ys_flat, zs_flat, us_flat, vs_flat, ws_flat, fu, fv_val, fw],
+   xs_flat, ys_flat, zs_flat, us_flat, vs_flat, ws_flat],
   xlo: float(xlo), xhi: float(xhi),
   ylo: float(ylo), yhi: float(yhi),
   zlo: float(zlo), zhi: float(zhi),
@@ -498,12 +490,9 @@ ax__sample_vector_field_3d(fxexpr, fyexpr, fzexpr, xvar, xlo, xhi, yvar, ylo, yh
         xs_flat[idx]: xpts[i],
         ys_flat[idx]: ypts[j],
         zs_flat[idx]: zpts[k],
-        fu: errcatch(float(subst(subs, fxexpr))),
-        us_flat[idx]: if fu = [] then 0.0 else first(fu),
-        fv_val: errcatch(float(subst(subs, fyexpr))),
-        vs_flat[idx]: if fv_val = [] then 0.0 else first(fv_val),
-        fw: errcatch(float(subst(subs, fzexpr))),
-        ws_flat[idx]: if fw = [] then 0.0 else first(fw)
+        us_flat[idx]: ax__value_at(subs, fxexpr, 0.0),
+        vs_flat[idx]: ax__value_at(subs, fyexpr, 0.0),
+        ws_flat[idx]: ax__value_at(subs, fzexpr, 0.0)
       ),
   [xs_flat, ys_flat, zs_flat, us_flat, vs_flat, ws_flat])$
 
@@ -523,14 +512,14 @@ ax__rk4_trajectory(fxexpr, fyexpr, xvar, yvar, x0, y0, t0, tf, h, xlo, xhi, ylo,
   for rk_i thru nsteps do (
     ev: errcatch(block(
       [k1x, k1y, k2x, k2y, k3x, k3y, k4x, k4y, xn, yn],
-      k1x: float(subst([xvar=xc, yvar=yc], fxexpr)),
-      k1y: float(subst([xvar=xc, yvar=yc], fyexpr)),
-      k2x: float(subst([xvar=xc+h2*k1x, yvar=yc+h2*k1y], fxexpr)),
-      k2y: float(subst([xvar=xc+h2*k1x, yvar=yc+h2*k1y], fyexpr)),
-      k3x: float(subst([xvar=xc+h2*k2x, yvar=yc+h2*k2y], fxexpr)),
-      k3y: float(subst([xvar=xc+h2*k2x, yvar=yc+h2*k2y], fyexpr)),
-      k4x: float(subst([xvar=xc+h*k3x, yvar=yc+h*k3y], fxexpr)),
-      k4y: float(subst([xvar=xc+h*k3x, yvar=yc+h*k3y], fyexpr)),
+      k1x: ax__num(subst([xvar=xc, yvar=yc], fxexpr)),
+      k1y: ax__num(subst([xvar=xc, yvar=yc], fyexpr)),
+      k2x: ax__num(subst([xvar=xc+h2*k1x, yvar=yc+h2*k1y], fxexpr)),
+      k2y: ax__num(subst([xvar=xc+h2*k1x, yvar=yc+h2*k1y], fyexpr)),
+      k3x: ax__num(subst([xvar=xc+h2*k2x, yvar=yc+h2*k2y], fxexpr)),
+      k3y: ax__num(subst([xvar=xc+h2*k2x, yvar=yc+h2*k2y], fyexpr)),
+      k4x: ax__num(subst([xvar=xc+h*k3x, yvar=yc+h*k3y], fxexpr)),
+      k4y: ax__num(subst([xvar=xc+h*k3x, yvar=yc+h*k3y], fyexpr)),
       xn: xc + h*(k1x + 2*k2x + 2*k3x + k4x)/6,
       yn: yc + h*(k1y + 2*k2y + 2*k3y + k4y)/6,
       [xn, yn]
@@ -1661,6 +1650,7 @@ ax__trace_bar_2d(obj, style) := block(
     cats: makelist(i, i, 1, length(vals))
   ) else
     error("ax_bar: expected 1 or 2 arguments"),
+  ax__check_numeric_data(vals, "bar", "height"),
   c: ax__style_get(style, color),
   bw: ax__style_get(style, bar_width),
   parts: [
@@ -1684,7 +1674,7 @@ ax__trace_histogram_2d(obj, style) := block(
   a: args(obj),
   if length(a) # 1 then
     error("ax_histogram: expected 1 argument (data list)"),
-  data: ax__maybe_list(a[1]),
+  data: ax__check_numeric_data(ax__maybe_list(a[1]), "histogram", "data"),
   c: ax__style_get(style, color),
   nb: ax__style_get(style, nbins),
   parts: [
@@ -2678,6 +2668,8 @@ ax__can_fast_sample_2d(spec) := block(
   var: a[2], lo: a[3], hi: a[4],
   if not symbolp(var) then return(false),
   if not numberp(float(lo)) or not numberp(float(hi)) then return(false),
+  /* compile_grid doesn't resolve if-expressions; ax__num does, per frame */
+  if not freeof("if", a[1]) then return(false),
   /* the fast path emits one plain line trace per frame; arrowheads and
      filled_func change the trace shape, so they take the per-frame path */
   if ax__curve_heads([0, 1], [0, 1], spec[2])[3] # "lines" then return(false),

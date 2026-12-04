@@ -7,6 +7,18 @@ compatibility).
 
 ## [Unreleased]
 
+### Fixed
+
+- **If-expressions plot as numbers**: a value such as `pdf_poisson(i, m)`
+  with a slider for `m`, or a piecewise `explicit(if x > 0 then x else -x,
+  ...)`, holds an `if` that only becomes decidable once a value is put in.
+  These used to plot as nulls (empty bars, missing curves).  Plot values
+  now take the branch Maxima's `if` would take, evaluating only the
+  conditions, so the rest of the expression is not evaluated again.
+- **`ax_bar` and `ax_histogram` check their data**: a height or data value
+  with no numeric value is an error naming its index, as for `points` and
+  `lines`, instead of a silent null.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added
