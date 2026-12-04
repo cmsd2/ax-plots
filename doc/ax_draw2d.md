@@ -271,12 +271,22 @@ ax_draw2d(
 
 #### Data Values
 
-`lines` and `points` data may contain exact numeric constants such as
-`%pi/2`, `sqrt(2)` or `atan(3)`; they are converted with `float`.  A value
-that is still not a number (for example a free symbol `a`) is an error naming
-the object, axis and index.  Use `false` (or `inf`, `minf`, `und`, `ind`) for
-an intentional gap in a line.  Numeric constants are also accepted in
-`xrange` / `yrange`, e.g. `xrange=[-%pi, %pi]`.
+`lines` and `points` data, `ax_bar` heights and `ax_histogram` data may
+contain exact numeric constants such as `%pi/2`, `sqrt(2)` or `atan(3)`;
+they are converted with `float`.  A value that is still not a number (for
+example a free symbol `a`) is an error naming the object, axis and index.
+Use `false` (or `inf`, `minf`, `und`, `ind`) for an intentional gap in a
+line.  Numeric constants are also accepted in `xrange` / `yrange`, e.g.
+`xrange=[-%pi, %pi]`.
+
+#### Conditional Expressions
+
+An expression or value may contain an `if` that can only be decided once a
+value is put in: a piecewise curve such as
+`explicit(if x > 0 then x else -x, x, -1, 1)`, or `pdf_poisson(i, m)` with
+a slider for `m`, which `distrib` returns as an `if`.  At each point the plot
+takes the branch Maxima's `if` would take; only the conditions are
+evaluated.  Where Maxima can't decide the `if`, the plot has a gap.
 
 #### Per-object Options
 
@@ -405,5 +415,17 @@ Options use Plotly-native naming and apply to subsequent objects until overridde
 | `paper_bgcolor` | Outer figure background color (default `"white"`) |
 | `theme` | `"light"` (default) or `"dark"`: background, grid, axis and text colours (see Diagrams) |
 | `diagram` | `true`: no axes, grid, legend or hover; equal scales; `height=fit` (see Diagrams) |
+
+#### Variable Names
+
+Maxima evaluates the arguments before `ax_draw2d` sees them.  If you have a
+variable with the same name as an option, quote the option name:
+`'title = "My plot"`.  Unquoted, `title = ...` would use the variable's
+value in place of the name.
+
+Don't give variables the names of draw objects (`points`, `lines`,
+`label`, `vector`, `polygon` and the others above): with `points : [...]`
+set, `points(...)` calls the variable's value instead of making a points
+object, and `ax_draw2d` reports it as an unrecognized argument.
 
 See also: `ax_plot2d`, `ax_draw3d`, `ax_polar`, `draw2d`

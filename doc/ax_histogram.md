@@ -1,6 +1,6 @@
 ### Function: ax_histogram (data)
 
-Histogram of numeric data. Use inside `ax_draw2d`. Takes a flat list of numbers; Plotly handles binning automatically.
+Histogram of numeric data. Use inside `ax_draw2d`. Takes a flat list of numbers; Plotly handles binning automatically.  A value that isn't a number is an error naming its index.
 
 #### Examples
 

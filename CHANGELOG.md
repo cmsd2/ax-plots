@@ -7,6 +7,34 @@ compatibility).
 
 ## [Unreleased]
 
+### Fixed
+
+- **If-expressions plot as numbers**: a value such as `pdf_poisson(i, m)`
+  with a slider for `m`, or a piecewise `explicit(if x > 0 then x else -x,
+  ...)`, holds an `if` that only becomes decidable once a value is put in.
+  These used to plot as nulls (empty bars, missing curves).  Plot values
+  now take the branch Maxima's `if` would take, evaluating only the
+  conditions, so the rest of the expression is not evaluated again.
+- **`ax_bar` and `ax_histogram` check their data**: a height or data value
+  with no numeric value is an error naming its index, as for `points` and
+  `lines`, instead of a silent null.
+- **Package locals no longer shadow user globals**: Maxima binds variables
+  dynamically, so a user function called while a plot was drawn saw the
+  package's locals (`a`, `n`, `h`, `c` and so on) in place of the user's
+  globals of the same names.  Every local of a function that can be on the
+  stack when user code runs is now named `_ax_...`.  The same applied to
+  `legend_orientation = h`, whose `h` could read a caller's local; it is
+  now compared quoted.
+- **User globals named like options, objects or colours**: the package
+  compared option names (`title`, `nticks`, ...), object names (`explicit`,
+  `points`, ...) and colour names (`red`, ...) unquoted, so a global such
+  as `title: "..."` made `'title = ...` silently do nothing.  They are now
+  quoted throughout, including the name lists.  A call site still quotes
+  an option name when a global of that name exists, e.g.
+  `'title = "My plot"`, since Maxima evaluates the arguments first.  Draw
+  objects are written unquoted, so a variable named after one (`points`,
+  `lines`, `label`, ...) still breaks calls to it and needs another name.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added
