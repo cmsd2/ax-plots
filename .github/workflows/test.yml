@@ -81,8 +81,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           # SourceForge sometimes cuts the download short (curl error 18),
-          # which --retry alone doesn't retry.
-          curl -sSL --retry 5 --retry-delay 5 --retry-all-errors -o maxima.tar.gz \
+          # which --retry alone doesn't retry, or stalls it.  A transfer
+          # slower than 10 kB/s for 60 s is aborted and retried.
+          curl -sSL --retry 5 --retry-delay 5 --retry-all-errors \
+            --speed-limit 10000 --speed-time 60 -o maxima.tar.gz \
             "https://sourceforge.net/projects/maxima/files/Maxima-source/${MAXIMA_VERSION}-source/maxima-${MAXIMA_VERSION}.tar.gz/download"
           echo "${MAXIMA_SHA256}  maxima.tar.gz" | sha256sum -c -
           tar xzf maxima.tar.gz
