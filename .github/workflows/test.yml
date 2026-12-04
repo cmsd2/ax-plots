@@ -1,13 +1,28 @@
 name: Tests
 
+# Pull requests run one job, with both optional packages installed, unless
+# they carry the full-ci label.  Pushes to master (merges) and labelled pull
+# requests run all four combinations.
 on:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
+
+# A new run for a pull request (a push, or adding full-ci) replaces the one
+# in progress.  Runs on master all finish.  Adding another label still
+# starts a run, which skips its jobs; it gets a group of its own so it
+# doesn't cancel the real one.
+concurrency:
+  group: >-
+    tests-${{ github.event.pull_request.number || github.ref }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'full-ci'
+    && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # numerics needs an SBCL build of Maxima, and Ubuntu's maxima package is
@@ -16,14 +31,32 @@ env:
   MAXIMA_SHA256: b0916b5fb37b6eeaae400083175e68e28f80b9a1ab580c106a05448cf1c496b2
 
 jobs:
+  matrix:
+    name: Choose matrix
+    # Adding any other label doesn't start a run.
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-ci'
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - id: pick
+        env:
+          FULL: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        run: |
+          if [ "$FULL" = true ]; then
+            matrix='{"numerics":[false,true],"reactive":[false,true]}'
+          else
+            matrix='{"include":[{"numerics":true,"reactive":true}]}'
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: matrix
     name: numerics ${{ matrix.numerics && 'yes' || 'no' }}, reactive ${{ matrix.reactive && 'yes' || 'no' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        numerics: [false, true]
-        reactive: [false, true]
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v4
