@@ -4,13 +4,13 @@ Plot expressions and/or data as interactive Plotly.js line charts. Arguments are
 
 Each pair can be:
 
-- **Expression + range**: y is an expression (or list of expressions), x is `[var, min, max]`
+- **Expression + range**: y is an expression (or list of expressions), x is `[var, lo, hi]`
 - **Data + data**: y is a list or ndarray of values, x is a list or ndarray of coordinates
 
 Calling forms:
 
-- `ax_plot2d(expr, [var, min, max])` — single expression
-- `ax_plot2d([expr_1, ..., expr_n], [var, min, max])` — multiple expressions sharing a range
+- `ax_plot2d(expr, [var, lo, hi])` — single expression
+- `ax_plot2d([expr_1, ..., expr_n], [var, lo, hi])` — multiple expressions sharing a range
 - `ax_plot2d(ys, xs)` — data pair (lists or ndarrays), plotted as lines
 - `ax_plot2d([ys_1, ..., ys_n], xs)` — multiple y series sharing one x
 - `ax_plot2d(expr, [var, lo, hi], ys, xs, ...)` — mixed expressions and data
@@ -76,5 +76,9 @@ Style options apply to subsequent traces until overridden:
 | `logx` / `logy` | Log-scale axes (`true`/`false`) |
 | `plot_bgcolor` | Plot-area background color (default `"white"`) |
 | `paper_bgcolor` | Outer figure background color (default `"white"`) |
+
+Options are written and applied as in `ax_draw2d`.  To give an option
+whose name is also one of your variables, quote it (see Variable Names
+under `ax_draw2d`).
 
 See also: `ax_draw2d`, `ax_draw3d`, `ax_polar`, `plot2d`

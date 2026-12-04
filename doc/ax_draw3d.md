@@ -100,4 +100,8 @@ As in `ax_draw2d`, arguments may be lists of objects, and
 | `theme` | `"light"` (default) or `"dark"`: background, grid, axis and text colours |
 | `diagram` | `true` hides the axes, grid and legend and gives the three axes equal scales; the default for a plot of `ax_graph` objects alone. An explicit `showlegend` wins |
 
+Options are written and applied as in `ax_draw2d`.  To give an option
+whose name is also one of your variables, quote it (see Variable Names
+under `ax_draw2d`).
+
 See also: `ax_plot2d`, `ax_draw2d`, `ax_polar`, `draw3d`
