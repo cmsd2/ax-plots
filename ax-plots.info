@@ -20,6 +20,7 @@ File: ax-plots.info,  Node: Package ax-plots,  Next: Function and variable index
 * Menu:
 
 * Introduction to ax-plots::
+* Calling Conventions::
 * 2D Plotting::
 * 3D Plotting::
 * Animation and Interaction::
@@ -28,7 +29,7 @@ File: ax-plots.info,  Node: Package ax-plots,  Next: Function and variable index
 * Graphs::
 
 
-File: ax-plots.info,  Node: Introduction to ax-plots,  Next: 2D Plotting,  Up: Package ax-plots
+File: ax-plots.info,  Node: Introduction to ax-plots,  Next: Calling Conventions,  Up: Package ax-plots
 
 1.1 Introduction to ax-plots
 ============================
@@ -47,16 +48,46 @@ To use the package:
 load("ax-plots");
 
 
-File: ax-plots.info,  Node: 2D Plotting,  Next: 3D Plotting,  Prev: Introduction to ax-plots,  Up: Package ax-plots
+File: ax-plots.info,  Node: Calling Conventions,  Next: 2D Plotting,  Prev: Introduction to ax-plots,  Up: Package ax-plots
 
-1.2 2D Plotting
+1.2 Calling Conventions
+=======================
+
+Draw objects inside ‘ax_draw2d’ and ‘ax_draw3d’ take each variable and
+its range as separate arguments, as in Maxima's ‘draw’ package:
+‘explicit(expr, x, lo, hi)’, ‘ax_contour(expr, x, xlo, xhi, y, ylo,
+yhi)’.  The standalone functions ‘ax_plot2d’ and ‘ax_polar’ take a range
+list, as ‘plot2d’ does: ‘ax_plot2d(expr, [x, lo, hi])’.  ‘animate’ takes
+its parameter the same way, ‘[param, lo, hi]’.
+
+Data comes x before y: ‘points(xs, ys)’, ‘lines(xs, ys)’,
+‘ax_error_bar(xs, ys, y_errors)’ and ‘ax_bar(categories, values)’, whose
+categories are its x-axis.  ‘ax_plot2d’ is the exception: it takes (y,
+x) pairs, what to plot and then its domain, the same order as an
+expression and then its range.
+
+Labels come after the data they name and can be left out:
+‘ax_pie(values, labels)’, ‘ax_box(data, category)’, ‘ax_violin(data,
+category)’ and ‘ax_heatmap(z, x_labels, y_labels)’.
+
+Options are written ‘name = value’.  At the top level, style options
+such as ‘color’ apply to the objects after them, and layout options such
+as ‘title’ apply to the whole plot; inside an object, options apply to
+it alone (see Per-object Options under ‘ax_draw2d’).  Write option names
+unquoted, unless you have a variable of the same name: then quote the
+name, as in ‘'title = "My plot"’ (see Variable Names under ‘ax_draw2d’).
+
+
+File: ax-plots.info,  Node: 2D Plotting,  Next: 3D Plotting,  Prev: Calling Conventions,  Up: Package ax-plots
+
+1.3 2D Plotting
 ===============
 
 * Menu:
 
 * Function ax_plot2d y1 x1 y2 x2 ... options::
 * Function ax_draw2d [args]::
-* Function ax_polar expr [var min max]::
+* Function ax_polar expr [var lo hi]::
 
 
 File: ax-plots.info,  Node: Function ax_plot2d y1 x1 y2 x2 ... options,  Next: Function ax_draw2d [args],  Up: 2D Plotting
@@ -69,15 +100,15 @@ File: ax-plots.info,  Node: Function ax_plot2d y1 x1 y2 x2 ... options,  Next: F
      Each pair can be:
 
         • *Expression + range*: y is an expression (or list of
-          expressions), x is ‘[var, min, max]’
+          expressions), x is ‘[var, lo, hi]’
         • *Data + data*: y is a list or ndarray of values, x is a list
           or ndarray of coordinates
 
      Calling forms:
 
-        • ‘ax_plot2d(expr, [var, min, max])’ -- single expression
-        • ‘ax_plot2d([expr_1, ..., expr_n], [var, min, max])’ --
-          multiple expressions sharing a range
+        • ‘ax_plot2d(expr, [var, lo, hi])’ -- single expression
+        • ‘ax_plot2d([expr_1, ..., expr_n], [var, lo, hi])’ -- multiple
+          expressions sharing a range
         • ‘ax_plot2d(ys, xs)’ -- data pair (lists or ndarrays), plotted
           as lines
         • ‘ax_plot2d([ys_1, ..., ys_n], xs)’ -- multiple y series
@@ -94,7 +125,7 @@ File: ax-plots.info,  Node: Function ax_plot2d y1 x1 y2 x2 ... options,  Next: F
 
 File: ax-plots.info,  Node: Examples,  Up: 2D Plotting
 
-1.2.1 Examples
+1.3.1 Examples
 --------------
 
 /* Single expression */
@@ -152,7 +183,7 @@ ax_plot2d(x^2, [x, -3, 3], title="Parabola", color="red")$
 
 File: ax-plots.info,  Node: Style Options,  Next: Layout Options,  Up: Examples
 
-1.2.1.1 Style Options
+1.3.1.1 Style Options
 .....................
 
 Style options apply to subsequent traces until overridden:
@@ -172,7 +203,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options,  Next: Supported Objects,  Prev: Style Options,  Up: Examples
 
-1.2.1.2 Layout Options
+1.3.1.2 Layout Options
 ......................
 
 Option                Description
@@ -189,10 +220,14 @@ Option                Description
 ‘plot_bgcolor’        Plot-area background color (default ‘"white"’)
 ‘paper_bgcolor’       Outer figure background color (default ‘"white"’)
 
+Options are written and applied as in ‘ax_draw2d’.  To give an option
+whose name is also one of your variables, quote it (see Variable Names
+under ‘ax_draw2d’).
+
 See also: ‘ax_draw2d’, ‘ax_draw3d’, ‘ax_polar’, ‘plot2d’
 
 
-File: ax-plots.info,  Node: Function ax_draw2d [args],  Next: Function ax_polar expr [var min max],  Prev: Function ax_plot2d y1 x1 y2 x2 ... options,  Up: 2D Plotting
+File: ax-plots.info,  Node: Function ax_draw2d [args],  Next: Function ax_polar expr [var lo hi],  Prev: Function ax_plot2d y1 x1 y2 x2 ... options,  Up: 2D Plotting
 
  -- Function: ax_draw2d ([ARGS])
      Draw 2D interactive plots using Plotly.js.  Accepts Maxima draw
@@ -220,7 +255,7 @@ File: ax-plots.info,  Node: Function ax_draw2d [args],  Next: Function ax_polar 
 
 File: ax-plots.info,  Node: Supported Objects,  Next: Examples 2,  Prev: Layout Options,  Up: Examples
 
-1.2.1.3 Supported Objects
+1.3.1.3 Supported Objects
 .........................
 
 *Draw package objects:*
@@ -284,7 +319,7 @@ Object               Syntax               Description
 
 File: ax-plots.info,  Node: Examples 2,  Next: Labels Arrows and Polygons,  Prev: Supported Objects,  Up: Examples
 
-1.2.1.4 Examples
+1.3.1.4 Examples
 ................
 
 /* Explicit curves with styling */
@@ -345,7 +380,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Labels Arrows and Polygons,  Next: Arrowheads and Filled Areas,  Prev: Examples 2,  Up: Examples
 
-1.2.1.5 Labels, Arrows and Polygons
+1.3.1.5 Labels, Arrows and Polygons
 ...................................
 
 ‘label’, ‘vector’ and ‘polygon’ take the same arguments as in the ‘draw’
@@ -393,7 +428,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Arrowheads and Filled Areas,  Next: Decorations,  Prev: Labels Arrows and Polygons,  Up: Examples
 
-1.2.1.6 Arrowheads and Filled Areas
+1.3.1.6 Arrowheads and Filled Areas
 ...................................
 
 ‘lines’, ‘explicit’ and ‘parametric’ accept ‘head_end=true’,
@@ -416,7 +451,7 @@ wiggle stops near where the head begins.
 
 File: ax-plots.info,  Node: Decorations,  Next: Diagrams,  Prev: Arrowheads and Filled Areas,  Up: Examples
 
-1.2.1.7 Decorations
+1.3.1.7 Decorations
 ...................
 
 ‘decoration="snake"’ (a sine wave) or ‘decoration="zigzag"’ on ‘lines’,
@@ -468,7 +503,7 @@ level: it applies to every later ‘explicit’ until reset with
 
 File: ax-plots.info,  Node: Diagrams,  Next: Shapes,  Prev: Decorations,  Up: Examples
 
-1.2.1.8 Diagrams
+1.3.1.8 Diagrams
 ................
 
 ‘diagram=true’ sets up a figure that is a picture rather than a graph:
@@ -502,7 +537,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Shapes,  Next: Raw Plotly,  Prev: Diagrams,  Up: Examples
 
-1.2.1.9 Shapes
+1.3.1.9 Shapes
 ..............
 
 ‘rectangle’, ‘ellipse’, ‘hline’ and ‘vline’ are drawn as Plotly layout
@@ -525,7 +560,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Raw Plotly,  Next: Data Values,  Prev: Shapes,  Up: Examples
 
-1.2.1.10 Raw Plotly
+1.3.1.10 Raw Plotly
 ...................
 
 Anything not wrapped by ax-plots can be passed through as JSON:
@@ -542,7 +577,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Data Values,  Next: Conditional Expressions,  Prev: Raw Plotly,  Up: Examples
 
-1.2.1.11 Data Values
+1.3.1.11 Data Values
 ....................
 
 ‘lines’ and ‘points’ data, ‘ax_bar’ heights and ‘ax_histogram’ data may
@@ -556,7 +591,7 @@ gap in a line.  Numeric constants are also accepted in ‘xrange’ /
 
 File: ax-plots.info,  Node: Conditional Expressions,  Next: Per-object Options,  Prev: Data Values,  Up: Examples
 
-1.2.1.12 Conditional Expressions
+1.3.1.12 Conditional Expressions
 ................................
 
 An expression or value may contain an ‘if’ that can only be decided once
@@ -569,7 +604,7 @@ Maxima can't decide the ‘if’, the plot has a gap.
 
 File: ax-plots.info,  Node: Per-object Options,  Next: Lists and Groups,  Prev: Conditional Expressions,  Up: Examples
 
-1.2.1.13 Per-object Options
+1.3.1.13 Per-object Options
 ...........................
 
 Style options can be given as trailing arguments inside an object.  They
@@ -589,7 +624,7 @@ legend.
 
 File: ax-plots.info,  Node: Lists and Groups,  Next: Style Options 2,  Prev: Per-object Options,  Up: Examples
 
-1.2.1.14 Lists and Groups
+1.3.1.14 Lists and Groups
 .........................
 
 Any argument may be a list of objects (and options); lists are spliced
@@ -616,7 +651,7 @@ lists and groups the same way.
 
 File: ax-plots.info,  Node: Style Options 2,  Next: Layout Options 2,  Prev: Lists and Groups,  Up: Examples
 
-1.2.1.15 Style Options
+1.3.1.15 Style Options
 ......................
 
 Options use Plotly-native naming and apply to subsequent objects until
@@ -719,7 +754,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 2,  Next: Variable Names,  Prev: Style Options 2,  Up: Examples
 
-1.2.1.16 Layout Options
+1.3.1.16 Layout Options
 .......................
 
 Option                      Description
@@ -784,7 +819,7 @@ Option                      Description
 
 File: ax-plots.info,  Node: Variable Names,  Next: Examples 3,  Prev: Layout Options 2,  Up: Examples
 
-1.2.1.17 Variable Names
+1.3.1.17 Variable Names
 .......................
 
 Maxima evaluates the arguments before ‘ax_draw2d’ sees them.  If you
@@ -800,16 +835,16 @@ points object, and ‘ax_draw2d’ reports it as an unrecognized argument.
 See also: ‘ax_plot2d’, ‘ax_draw3d’, ‘ax_polar’, ‘draw2d’
 
 
-File: ax-plots.info,  Node: Function ax_polar expr [var min max],  Prev: Function ax_draw2d [args],  Up: 2D Plotting
+File: ax-plots.info,  Node: Function ax_polar expr [var lo hi],  Prev: Function ax_draw2d [args],  Up: 2D Plotting
 
- -- Function: ax_polar (EXPR, [VAR, MIN, MAX])
+ -- Function: ax_polar (EXPR, [VAR, LO, HI])
      Plot r(θ) curves in polar coordinates as interactive Plotly.js
      charts.  Standalone function (like ‘ax_plot2d’).
 
      Calling forms:
 
-        • ‘ax_polar(expr, [θ, min, max], options)’ -- single expression
-        • ‘ax_polar([expr_1, ..., expr_n], [θ, min, max], options)’ --
+        • ‘ax_polar(expr, [θ, lo, hi], options)’ -- single expression
+        • ‘ax_polar([expr_1, ..., expr_n], [θ, lo, hi], options)’ --
           multiple expressions
 
 * Menu:
@@ -821,7 +856,7 @@ File: ax-plots.info,  Node: Function ax_polar expr [var min max],  Prev: Functio
 
 File: ax-plots.info,  Node: Examples 3,  Next: Style Options 3,  Prev: Variable Names,  Up: Examples
 
-1.2.1.18 Examples
+1.3.1.18 Examples
 .................
 
 /* Cardioid */
@@ -843,7 +878,7 @@ ax_polar(θ/10, [θ, 0, 6*%pi], title="Archimedean Spiral")$
 
 File: ax-plots.info,  Node: Style Options 3,  Next: Layout Options 3,  Prev: Examples 3,  Up: Examples
 
-1.2.1.19 Style Options
+1.3.1.19 Style Options
 ......................
 
 Option              Default                Description
@@ -860,7 +895,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 3,  Prev: Style Options 3,  Up: Examples
 
-1.2.1.20 Layout Options
+1.3.1.20 Layout Options
 .......................
 
 Option                      Description
@@ -889,12 +924,16 @@ Option                      Description
 ‘theme’                     ‘"light"’ (default) or ‘"dark"’:
                             background, grid, axis and text colours
 
+Options are written and applied as in ‘ax_draw2d’.  To give an option
+whose name is also one of your variables, quote it (see Variable Names
+under ‘ax_draw2d’).
+
 See also: ‘ax_plot2d’, ‘ax_draw2d’
 
 
 File: ax-plots.info,  Node: 3D Plotting,  Next: Animation and Interaction,  Prev: 2D Plotting,  Up: Package ax-plots
 
-1.3 3D Plotting
+1.4 3D Plotting
 ===============
 
 * Menu:
@@ -918,7 +957,7 @@ File: ax-plots.info,  Node: Function ax_draw3d [args],  Up: 3D Plotting
 
 File: ax-plots.info,  Node: Supported Draw Objects,  Up: 3D Plotting
 
-1.3.1 Supported Draw Objects
+1.4.1 Supported Draw Objects
 ----------------------------
 
 Object               Syntax               Description
@@ -968,7 +1007,7 @@ Object               Syntax               Description
 
 File: ax-plots.info,  Node: Examples 4,  Next: Style Options 4,  Up: Supported Draw Objects
 
-1.3.1.1 Examples
+1.4.1.1 Examples
 ................
 
 /* 3D surface */
@@ -1018,7 +1057,7 @@ As in ‘ax_draw2d’, arguments may be lists of objects, and ‘group(obj,
 
 File: ax-plots.info,  Node: Style Options 4,  Next: Layout Options 4,  Prev: Examples 4,  Up: Supported Draw Objects
 
-1.3.1.2 Style Options
+1.4.1.2 Style Options
 .....................
 
 Option            Default      Description
@@ -1034,7 +1073,7 @@ Option            Default      Description
 
 File: ax-plots.info,  Node: Layout Options 4,  Prev: Style Options 4,  Up: Supported Draw Objects
 
-1.3.1.3 Layout Options
+1.4.1.3 Layout Options
 ......................
 
 Option                      Description
@@ -1072,12 +1111,16 @@ Option                      Description
                             default for a plot of ‘ax_graph’ objects
                             alone.  An explicit ‘showlegend’ wins
 
+Options are written and applied as in ‘ax_draw2d’.  To give an option
+whose name is also one of your variables, quote it (see Variable Names
+under ‘ax_draw2d’).
+
 See also: ‘ax_plot2d’, ‘ax_draw2d’, ‘ax_polar’, ‘draw3d’
 
 
 File: ax-plots.info,  Node: Animation and Interaction,  Next: Statistical Charts,  Prev: 3D Plotting,  Up: Package ax-plots
 
-1.4 Animation and Interaction
+1.5 Animation and Interaction
 =============================
 
 * Menu:
@@ -1110,7 +1153,7 @@ File: ax-plots.info,  Node: Function animate object [param lo hi] / animate obje
 
 File: ax-plots.info,  Node: Examples 5,  Next: Reactive plots,  Up: Animation and Interaction
 
-1.4.1 Examples
+1.5.1 Examples
 --------------
 
 /* A wave changing frequency */
@@ -1137,7 +1180,7 @@ ax_draw3d(animate(
 
 File: ax-plots.info,  Node: What can be animated,  Next: Playback options,  Up: Examples 5
 
-1.4.1.1 What can be animated
+1.5.1.1 What can be animated
 ............................
 
    • Curves, points, surfaces and the other trace objects, in 2D and 3D.
@@ -1167,7 +1210,7 @@ instead, since ‘compile_grid’ doesn't decide the ‘if’.
 
 File: ax-plots.info,  Node: Playback options,  Prev: What can be animated,  Up: Examples 5
 
-1.4.1.2 Playback options
+1.5.1.2 Playback options
 ........................
 
 These are plot options, given alongside ‘title’ or ‘xrange’:
@@ -1194,7 +1237,7 @@ See also: ‘ax_draw2d’, ‘ax_draw3d’
 
 File: ax-plots.info,  Node: Reactive plots,  Prev: Examples 5,  Up: Animation and Interaction
 
-1.4.2 Reactive plots
+1.5.2 Reactive plots
 --------------------
 
 With the reactive (https://github.com/cmsd2/maxima-reactive) package
@@ -1231,7 +1274,7 @@ for the rest of its API.
 
 File: ax-plots.info,  Node: Examples 6,  Next: How it works,  Up: Reactive plots
 
-1.4.2.1 Examples
+1.5.2.1 Examples
 ................
 
 load("ax-plots")$
@@ -1266,7 +1309,7 @@ values its parameter accepts.
 
 File: ax-plots.info,  Node: How it works,  Prev: Examples 6,  Up: Reactive plots
 
-1.4.2.2 How it works
+1.5.2.2 How it works
 ....................
 
 A plot whose objects contain signals carries a ‘_reactive’ block listing
@@ -1285,7 +1328,7 @@ See also: ‘ax_draw2d’, ‘ax_draw3d’, ‘animate’
 
 File: ax-plots.info,  Node: Statistical Charts,  Next: Field Plots,  Prev: Animation and Interaction,  Up: Package ax-plots
 
-1.5 Statistical Charts
+1.6 Statistical Charts
 ======================
 
 * Menu:
@@ -1325,7 +1368,7 @@ File: ax-plots.info,  Node: Function ax_bar categories values,  Next: Function a
 
 File: ax-plots.info,  Node: Examples 7,  Up: Statistical Charts
 
-1.5.1 Examples
+1.6.1 Examples
 --------------
 
 /* Basic bar chart */
@@ -1384,7 +1427,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options,  Next: Layout Options 5,  Up: Examples 7
 
-1.5.1.1 Relevant Options
+1.6.1.1 Relevant Options
 ........................
 
 Option        Default   Description
@@ -1397,7 +1440,7 @@ Option        Default   Description
 
 File: ax-plots.info,  Node: Layout Options 5,  Next: Examples 8,  Prev: Relevant Options,  Up: Examples 7
 
-1.5.1.2 Layout Options
+1.6.1.2 Layout Options
 ......................
 
 Option               Values               Description
@@ -1425,7 +1468,7 @@ File: ax-plots.info,  Node: Function ax_histogram data,  Next: Function ax_heatm
 
 File: ax-plots.info,  Node: Examples 8,  Next: Relevant Options 2,  Prev: Layout Options 5,  Up: Examples 7
 
-1.5.1.3 Examples
+1.6.1.3 Examples
 ................
 
 /* Basic histogram */
@@ -1447,7 +1490,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 2,  Next: Layout Options 6,  Prev: Examples 8,  Up: Examples 7
 
-1.5.1.4 Relevant Options
+1.6.1.4 Relevant Options
 ........................
 
 Option      Default   Description
@@ -1460,7 +1503,7 @@ Option      Default   Description
 
 File: ax-plots.info,  Node: Layout Options 6,  Next: Examples 9,  Prev: Relevant Options 2,  Up: Examples 7
 
-1.5.1.5 Layout Options
+1.6.1.5 Layout Options
 ......................
 
 Option               Values               Description
@@ -1493,7 +1536,7 @@ File: ax-plots.info,  Node: Function ax_heatmap z_matrix,  Next: Function ax_box
 
 File: ax-plots.info,  Node: Examples 9,  Next: Relevant Options 3,  Prev: Layout Options 6,  Up: Examples 7
 
-1.5.1.6 Examples
+1.6.1.6 Examples
 ................
 
 /* From a matrix */
@@ -1515,7 +1558,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 3,  Next: Examples 10,  Prev: Examples 9,  Up: Examples 7
 
-1.5.1.7 Relevant Options
+1.6.1.7 Relevant Options
 ........................
 
 Option              Default                Description
@@ -1547,7 +1590,7 @@ File: ax-plots.info,  Node: Function ax_box data / ax_box data category,  Next: 
 
 File: ax-plots.info,  Node: Examples 10,  Next: Relevant Options 4,  Prev: Relevant Options 3,  Up: Examples 7
 
-1.5.1.8 Examples
+1.6.1.8 Examples
 ................
 
 ax_draw2d(ax_box([2.1, 2.5, 2.8, 3.0, 3.2, 3.9, 5.6]))$
@@ -1562,7 +1605,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 4,  Next: Examples 11,  Prev: Examples 10,  Up: Examples 7
 
-1.5.1.9 Relevant Options
+1.6.1.9 Relevant Options
 ........................
 
 Option              Default                Description
@@ -1595,7 +1638,7 @@ File: ax-plots.info,  Node: Function ax_violin data / ax_violin data category,  
 
 File: ax-plots.info,  Node: Examples 11,  Next: Relevant Options 5,  Prev: Relevant Options 4,  Up: Examples 7
 
-1.5.1.10 Examples
+1.6.1.10 Examples
 .................
 
 ax_draw2d(ax_violin([2.1, 2.5, 2.8, 3.0, 3.2, 3.9, 5.6]))$
@@ -1609,7 +1652,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 5,  Next: Examples 12,  Prev: Examples 11,  Up: Examples 7
 
-1.5.1.11 Relevant Options
+1.6.1.11 Relevant Options
 .........................
 
 Option              Default                Description
@@ -1638,7 +1681,7 @@ File: ax-plots.info,  Node: Function ax_pie values / ax_pie values labels,  Next
 
 File: ax-plots.info,  Node: Examples 12,  Next: Relevant Options 6,  Prev: Relevant Options 5,  Up: Examples 7
 
-1.5.1.12 Examples
+1.6.1.12 Examples
 .................
 
 ax_draw2d(ax_pie([45, 30, 25], ["Maxima", "Lisp", "Other"]))$
@@ -1649,7 +1692,7 @@ ax_draw2d(ax_pie([45, 30, 25], ["Maxima", "Lisp", "Other"], hole=0.4))$
 
 File: ax-plots.info,  Node: Relevant Options 6,  Next: Examples 13,  Prev: Examples 12,  Up: Examples 7
 
-1.5.1.13 Relevant Options
+1.6.1.13 Relevant Options
 .........................
 
 Option              Default                Description
@@ -1679,7 +1722,7 @@ File: ax-plots.info,  Node: Function ax_error_bar xs ys y_errors / ax_error_bar 
 
 File: ax-plots.info,  Node: Examples 13,  Next: Relevant Options 7,  Prev: Relevant Options 6,  Up: Examples 7
 
-1.5.1.14 Examples
+1.6.1.14 Examples
 .................
 
 ax_draw2d(
@@ -1694,7 +1737,7 @@ ax_draw2d(ax_error_bar([1, 2, 3], [1, 4, 9], [0.5, 1, 1.5], [0.1, 0.1, 0.2]))$
 
 File: ax-plots.info,  Node: Relevant Options 7,  Prev: Examples 13,  Up: Examples 7
 
-1.5.1.15 Relevant Options
+1.6.1.15 Relevant Options
 .........................
 
 Option            Default          Description
@@ -1709,7 +1752,7 @@ See also: ‘points’, ‘ax_draw2d’
 
 File: ax-plots.info,  Node: Field Plots,  Next: Graphs,  Prev: Statistical Charts,  Up: Package ax-plots
 
-1.6 Field Plots
+1.7 Field Plots
 ===============
 
 * Menu:
@@ -1737,7 +1780,7 @@ File: ax-plots.info,  Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi, 
 
 File: ax-plots.info,  Node: Examples 14,  Up: Field Plots
 
-1.6.1 Examples
+1.7.1 Examples
 --------------
 
 /* Basic contour plot */
@@ -1767,7 +1810,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 8,  Next: Examples 15,  Up: Examples 14
 
-1.6.1.1 Relevant Options
+1.7.1.1 Relevant Options
 ........................
 
 Option              Default                Description
@@ -1798,7 +1841,7 @@ File: ax-plots.info,  Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo
 
 File: ax-plots.info,  Node: Examples 15,  Next: Relevant Options 9,  Prev: Relevant Options 8,  Up: Examples 14
 
-1.6.1.2 Examples
+1.7.1.2 Examples
 ................
 
 /* Rotation field */
@@ -1826,7 +1869,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 9,  Next: Examples 16,  Prev: Examples 15,  Up: Examples 14
 
-1.6.1.3 Relevant Options
+1.7.1.3 Relevant Options
 ........................
 
 Option          Default   Description
@@ -1864,7 +1907,7 @@ File: ax-plots.info,  Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo y
 
 File: ax-plots.info,  Node: Examples 16,  Next: Relevant Options 10,  Prev: Relevant Options 9,  Up: Examples 14
 
-1.6.1.4 Examples
+1.7.1.4 Examples
 ................
 
 /* Auto initial points */
@@ -1881,7 +1924,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Relevant Options 10,  Prev: Examples 16,  Up: Examples 14
 
-1.6.1.5 Relevant Options
+1.7.1.5 Relevant Options
 ........................
 
 Option             Default   Description
@@ -1899,7 +1942,7 @@ See also: ‘ax_draw2d’, ‘ax_vector_field’
 
 File: ax-plots.info,  Node: Graphs,  Prev: Field Plots,  Up: Package ax-plots
 
-1.7 Graphs
+1.8 Graphs
 ==========
 
 * Menu:
@@ -1957,7 +2000,7 @@ File: ax-plots.info,  Node: Function ax_graph positions edges,  Up: Graphs
 
 File: ax-plots.info,  Node: Examples 17,  Up: Graphs
 
-1.7.1 Examples
+1.8.1 Examples
 --------------
 
 /* A square with labelled corners */
@@ -1993,7 +2036,7 @@ ax_draw3d(
 
 File: ax-plots.info,  Node: Relevant Options 11,  Up: Examples 17
 
-1.7.1.1 Relevant Options
+1.8.1.1 Relevant Options
 ........................
 
 Option              Default                Description
@@ -2049,7 +2092,7 @@ Appendix A Function and variable index
                                                                 (line 3)
 * ax_plot2d:                             Function ax_plot2d y1 x1 y2 x2 ... options.
                                                                 (line 3)
-* ax_polar:                              Function ax_polar expr [var min max].
+* ax_polar:                              Function ax_polar expr [var lo hi].
                                                                 (line 3)
 * ax_streamline:                         Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi.
                                                                 (line 3)
@@ -2062,85 +2105,86 @@ Appendix A Function and variable index
 Tag Table:
 Node: Top77
 Node: Package ax-plots189
-Node: Introduction to ax-plots485
-Node: 2D Plotting1269
-Node: Function ax_plot2d y1 x1 y2 x2 ... options1549
-Node: Examples2730
-Node: Style Options3973
-Node: Layout Options4911
-Node: Function ax_draw2d [args]5931
-Node: Supported Objects6750
-Node: Examples 29765
-Node: Labels Arrows and Polygons11267
-Node: Arrowheads and Filled Areas13708
-Node: Decorations14878
-Node: Diagrams17277
-Node: Shapes18869
-Node: Raw Plotly19781
-Node: Data Values20363
-Node: Conditional Expressions21046
-Node: Per-object Options21669
-Node: Lists and Groups22324
-Node: Style Options 223271
-Node: Layout Options 229770
-Node: Variable Names33643
-Node: Function ax_polar expr [var min max]34436
-Node: Examples 335060
-Node: Style Options 335523
-Node: Layout Options 336329
-Node: 3D Plotting37947
-Node: Function ax_draw3d [args]38140
-Node: Supported Draw Objects38514
-Node: Examples 440752
-Node: Style Options 442524
-Node: Layout Options 443235
-Node: Animation and Interaction45386
-Node: Function animate object [param lo hi] / animate object [param lo hi n]45678
-Node: Examples 546617
-Node: What can be animated47415
-Node: Playback options48933
-Node: Reactive plots50072
-Node: Examples 651601
-Node: How it works52913
-Node: Statistical Charts53697
-Node: Function ax_bar categories values54215
-Node: Examples 755004
-Node: Relevant Options56273
-Node: Layout Options 556696
-Node: Function ax_histogram data57200
-Node: Examples 857721
-Node: Relevant Options 258380
-Node: Layout Options 658776
-Node: Function ax_heatmap z_matrix59280
-Node: Examples 959966
-Node: Relevant Options 360478
-Node: Function ax_box data / ax_box data category61286
-Node: Examples 1061874
-Node: Relevant Options 462293
-Node: Function ax_violin data / ax_violin data category63192
-Node: Examples 1163803
-Node: Relevant Options 564158
-Node: Function ax_pie values / ax_pie values labels64859
-Node: Examples 1265415
-Node: Relevant Options 665714
-Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors66317
-Node: Examples 1366936
-Node: Relevant Options 767356
-Node: Field Plots67853
-Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi68179
-Node: Examples 1468761
-Node: Relevant Options 869311
-Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi70132
-Node: Examples 1570718
-Node: Relevant Options 971397
-Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi72034
-Node: Examples 1672820
-Node: Relevant Options 1073256
-Node: Graphs73915
-Node: Function ax_graph positions edges74067
-Node: Examples 1776306
-Node: Relevant Options 1177319
-Node: Function and variable index78596
+Node: Introduction to ax-plots509
+Node: Calling Conventions1301
+Node: 2D Plotting2887
+Node: Function ax_plot2d y1 x1 y2 x2 ... options3160
+Node: Examples4335
+Node: Style Options5578
+Node: Layout Options6516
+Node: Function ax_draw2d [args]7706
+Node: Supported Objects8523
+Node: Examples 211538
+Node: Labels Arrows and Polygons13040
+Node: Arrowheads and Filled Areas15481
+Node: Decorations16651
+Node: Diagrams19050
+Node: Shapes20642
+Node: Raw Plotly21554
+Node: Data Values22136
+Node: Conditional Expressions22819
+Node: Per-object Options23442
+Node: Lists and Groups24097
+Node: Style Options 225044
+Node: Layout Options 231543
+Node: Variable Names35416
+Node: Function ax_polar expr [var lo hi]36209
+Node: Examples 336825
+Node: Style Options 337288
+Node: Layout Options 338094
+Node: 3D Plotting39882
+Node: Function ax_draw3d [args]40075
+Node: Supported Draw Objects40449
+Node: Examples 442687
+Node: Style Options 444459
+Node: Layout Options 445170
+Node: Animation and Interaction47491
+Node: Function animate object [param lo hi] / animate object [param lo hi n]47783
+Node: Examples 548722
+Node: What can be animated49520
+Node: Playback options51038
+Node: Reactive plots52177
+Node: Examples 653706
+Node: How it works55018
+Node: Statistical Charts55802
+Node: Function ax_bar categories values56320
+Node: Examples 757109
+Node: Relevant Options58378
+Node: Layout Options 558801
+Node: Function ax_histogram data59305
+Node: Examples 859826
+Node: Relevant Options 260485
+Node: Layout Options 660881
+Node: Function ax_heatmap z_matrix61385
+Node: Examples 962071
+Node: Relevant Options 362583
+Node: Function ax_box data / ax_box data category63391
+Node: Examples 1063979
+Node: Relevant Options 464398
+Node: Function ax_violin data / ax_violin data category65297
+Node: Examples 1165908
+Node: Relevant Options 566263
+Node: Function ax_pie values / ax_pie values labels66964
+Node: Examples 1267520
+Node: Relevant Options 667819
+Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors68422
+Node: Examples 1369041
+Node: Relevant Options 769461
+Node: Field Plots69958
+Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi70284
+Node: Examples 1470866
+Node: Relevant Options 871416
+Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi72237
+Node: Examples 1572823
+Node: Relevant Options 973502
+Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi74139
+Node: Examples 1674925
+Node: Relevant Options 1075361
+Node: Graphs76020
+Node: Function ax_graph positions edges76172
+Node: Examples 1778411
+Node: Relevant Options 1179424
+Node: Function and variable index80701
 
 End Tag Table
 
