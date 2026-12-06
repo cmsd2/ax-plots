@@ -2548,8 +2548,10 @@ ax__emit_plotly_with_meta(traces, layout, reactive_json) := block(
   printf(stream, "~a", json),
   close(stream),
   /* Print the path so the Aximar parser can find and read the file.
-     printf, not print, so that a long path isn't wrapped at linel */
-  printf(true, "~a~%", path))$
+     printf, not print, so that a long path isn't wrapped at linel; ~&
+     starts a fresh line, as print does, so that text printed just before
+     without a newline isn't joined to the path */
+  printf(true, "~&~a~%", path))$
 
 /* ========================================================================
  * Reactive views: detect signals, resolve them for sampling, emit
@@ -3027,7 +3029,7 @@ ax__emit_plotly_animated(traces, layout, frames_jsons) := block(
   stream: openw(path),
   printf(stream, "~a", json),
   close(stream),
-  printf(true, "~a~%", path))$
+  printf(true, "~&~a~%", path))$
 
 /* ========================================================================
  * Public API: ax_draw2d, ax_draw3d, ax_plot2d

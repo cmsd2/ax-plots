@@ -7,6 +7,14 @@ compatibility).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The figure path starts a line of its own again**: 0.3.2 printed it
+  with `printf` so that `linel` couldn't wrap it, but unlike `print`,
+  `printf` didn't start a fresh line, so text printed just before without
+  a newline was joined to the path (`x = 3/var/...plotly.json`) and the
+  path couldn't be read.
+
 ## [0.3.2] - 2026-12-06
 
 ### Changed
