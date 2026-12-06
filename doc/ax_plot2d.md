@@ -76,7 +76,7 @@ red curve:
 | `aspect_ratio` | Lock aspect ratio (`true`/`false`) |
 | `width` | Fixed plot width in pixels |
 | `height` | Fixed plot height in pixels |
-| `logx` / `logy` | Log-scale axes (`true`/`false`) |
+| `logx` / `logy` | Log-scale axes (`true`/`false`).  With `logx=true`, expressions over a positive range are sampled evenly in log(x), as in `plot2d` |
 | `plot_bgcolor` | Plot-area background color (default `"white"`) |
 | `paper_bgcolor` | Outer figure background color (default `"white"`) |
 

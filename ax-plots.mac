@@ -419,6 +419,23 @@ ax__sample_1d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n) := block(
   _ax_xs: makelist(_ax_lo + _ax_i * _ax_h, _ax_i, 0, _ax_n - 1),
   [_ax_xs, ax__values_along(_ax_expr, _ax_var, _ax_xs)])$
 
+/* Sample explicit(EXPR, VAR, LO, HI) for a 2D curve.  With a log x axis
+   (ax__logx in STYLE) and a positive range, the samples are spaced evenly
+   in log(x), as plot2d spaces them, so the curve is as smooth at 0.01 as
+   at 100; otherwise they are spaced evenly in x.  Returns [xs, ys]. */
+ax__sample_explicit_2d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n, _ax_style) := block(
+  [_ax_llo, _ax_lhi, _ax_h, _ax_xs],
+  _ax_lo: float(_ax_lo), _ax_hi: float(_ax_hi),
+  if ax__style_get(_ax_style, 'ax__logx) # true or not (numberp(_ax_lo) and numberp(_ax_hi)
+                                                       and _ax_lo > 0 and _ax_hi > 0) then
+    return(ax__sample_1d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n)),
+  _ax_llo: log(_ax_lo), _ax_lhi: log(_ax_hi),
+  _ax_h: (_ax_lhi - _ax_llo) / (_ax_n - 1),
+  /* the ends exactly, as exp(log(lo)) may be off in the last bit */
+  _ax_xs: makelist(if _ax_i = 0 then _ax_lo else if _ax_i = _ax_n - 1 then _ax_hi
+                   else exp(_ax_llo + _ax_i * _ax_h), _ax_i, 0, _ax_n - 1),
+  [_ax_xs, ax__values_along(_ax_expr, _ax_var, _ax_xs)])$
+
 /* Sample a 2-variable expression for surface/contour: returns [xs, ys, z_matrix].
    Rows run over y and columns over x, so z_matrix[j][i] = f(xs[i], ys[j]),
    which is the orientation Plotly expects for z. */
@@ -687,7 +704,7 @@ ax__trace_explicit_2d(_ax_obj, _ax_style) := block(
   _ax_expr: _ax_a[1], _ax_var: _ax_a[2], _ax_lo: _ax_a[3], _ax_hi: _ax_a[4],
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false then _ax_n: 500,
-  _ax_data: ax__sample_1d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n),
+  _ax_data: ax__sample_explicit_2d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n, _ax_style),
   _ax_xs: _ax_data[1], _ax_ys: _ax_data[2],
   /* filled_func (draw-compatible): true fills to y = 0; an expression g
      fills between f and g via an invisible g trace + fill "tonexty" */
@@ -697,7 +714,7 @@ ax__trace_explicit_2d(_ax_obj, _ax_style) := block(
     _ax_style: ax__style_set(_ax_style, 'fill, "tozeroy")
   else if _ax_ff # false then (
     _ax_gtrace: sconcat("{\"x\":", ax__float_list_to_json(_ax_xs),
-      ",\"y\":", ax__float_list_to_json(ax__sample_1d(_ax_ff, _ax_var, _ax_lo, _ax_hi, _ax_n)[2]),
+      ",\"y\":", ax__float_list_to_json(ax__values_along(_ax_ff, _ax_var, _ax_xs)),
       ",\"type\":\"scatter\",\"mode\":\"lines\",\"line\":{\"width\":0}",
       ",\"showlegend\":false,\"hoverinfo\":\"skip\"}"),
     _ax_style: ax__style_set(_ax_style, 'fill, "tonexty")
@@ -2769,6 +2786,8 @@ ax__can_fast_sample_2d(_ax_spec) := block(
      filled_func change the trace shape, so they take the per-frame path */
   if ax__curve_heads([0, 1], [0, 1], _ax_spec[2])[3] # "lines" then return(false),
   if ax__style_get(_ax_spec[2], 'filled_func) # false then return(false),
+  /* compile_grid's x samples are even in x, not in log(x) */
+  if ax__style_get(_ax_spec[2], 'ax__logx) = true then return(false),
   not (?fboundp(compile_grid) = false))$
 
 /* Bulk-sample all frames of an explicit(...) spec via compile_grid.
@@ -3045,6 +3064,9 @@ ax__draw2d_impl(ax__args_in, _ax_reuse_view_id) := block(
   _ax_traces: [],
   _ax_layout_opts: [],
   _ax_style: ax__default_style(),
+  /* logx=true: explicit() samples evenly in log(x) (ax__sample_explicit_2d) */
+  if ax__layout_opt_value(sublist(ax__args, ax__is_layout_option), 'logx, false) = true then
+    _ax_style: ax__style_set(_ax_style, 'ax__logx, true),
   _ax_animate_specs: [],
   _ax_has_anim: false,
   _ax_anim_param: false, _ax_anim_lo: false, _ax_anim_hi: false, _ax_anim_n: false,
