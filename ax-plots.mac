@@ -2728,13 +2728,13 @@ ax__bulk_sample_explicit_2d(spec, param, param_values) := block(
   xs_json: ax__float_list_to_json_fast(xs),
   [rows, xs_json])$
 
-/* Fast list-to-JSON for arrays known to contain only Maxima
-   floats (i.e. compile_grid's output).  Skips the per-element
-   numberp/NaN-check overhead that ax__float_to_json does for
-   defensive reasons in the general path.  ~3x faster on 500-pt
-   lists in microbench; visible end-to-end on long animations. */
+/* Fast list-to-JSON for arrays known to contain only Lisp
+   doubles (i.e. compile_grid's output).  Skips the per-element
+   numberp check that ax__float_to_json does for defensive reasons
+   in the general path; ax__json_float (Lisp) writes a NaN, which
+   compile_grid gives a sample with no real value, as null. */
 ax__float_list_to_json_fast(lst) :=
-  sconcat("[", simplode(map(string, lst), ","), "]")$
+  sconcat("[", simplode(map(ax__json_float, lst), ","), "]")$
 
 /* Build the trace JSON for an explicit(...) wrapper from a
    pre-built x-axis JSON string (constant across all frames) and a

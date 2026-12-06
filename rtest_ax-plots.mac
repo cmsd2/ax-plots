@@ -955,15 +955,19 @@ if not ax__t_compile_grid then true else
       < 1e-12));
 true;
 
-/* a fast-path sample with no real value sends the animation to the
-   per-frame path: compile_grid took the real part of sqrt(x - k), 0.0,
-   where the static plot has a gap, and failed with a Lisp type error at
-   the pole of log(x - k) */
-if not ax__t_compile_grid then [false, false] else
- map(lambda([e], ax__bulk_sample_explicit_2d([e, ax__apply_option(ax__default_style(), 'nticks = 3), 0, 1],
-                                             k, [0.5, 2.0])),
-     [explicit(sqrt(x - k), x, 0, 1), explicit(log(x - k), x, 0, 1)]);
-[false, false];
+/* a fast-path sample with no real value is a gap: compile_grid took the
+   real part of sqrt(x - k), 0.0, where the static plot has a gap, and
+   failed with a Lisp type error at the pole of log(x - k).  numerics
+   releases up to 0.2.1 make the fast path give up (false), so the frames
+   are sampled one by one; later ones give NaN, which is written as null */
+if not ax__t_compile_grid then [true, true] else
+ map(lambda([e, want],
+       block([c: ax__bulk_sample_explicit_2d([e, ax__apply_option(ax__default_style(), 'nticks = 3), 0, 1],
+                                             k, [0.5, 2.0])],
+         is(c = false) or is(ax__float_list_to_json_fast(first(first(c))) = want))),
+     [explicit(sqrt(x - k), x, 0, 1), explicit(log(x - k), x, 0, 1)],
+     ["[null,0.0,0.7071067811865476]", "[null,null,-0.6931471805599453]"]);
+[true, true];
 
 /* so those frames have gaps where the static plot has them */
 if not ax__t_compile_grid then true else
