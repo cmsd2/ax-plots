@@ -444,7 +444,8 @@ ax__sample_implicit_2d(_ax_eqn, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _
   ax__sample_2d(_ax_fexpr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_n, _ax_n))$
 
 /* Sample a vector field (Fx, Fy) on a 2D grid.
-   Returns [xs, ys, fxmat, fymat] where fxmat[i][j] = Fx(xs[i], ys[j]). */
+   Returns [xs, ys, fxmat, fymat] where fxmat[i][j] = Fx(xs[i], ys[j]),
+   false where a component has no value (an error, such as a pole). */
 ax__sample_vector_field_2d(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_ng) := block(
   [_ax_xstep, _ax_ystep, _ax_xs, _ax_ys],
   _ax_xlo: float(_ax_xlo), _ax_xhi: float(_ax_xhi),
@@ -454,7 +455,7 @@ ax__sample_vector_field_2d(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_xlo, _ax_xhi, _
   _ax_xs: makelist(_ax_xlo + _ax_i * _ax_xstep, _ax_i, 0, _ax_ng - 1),
   _ax_ys: makelist(_ax_ylo + _ax_j * _ax_ystep, _ax_j, 0, _ax_ng - 1),
   append([_ax_xs, _ax_ys],
-         map(lambda([_ax_e], ax__values_on_grid(_ax_e, _ax_xvar, _ax_xs, _ax_yvar, _ax_ys, 0.0)), [_ax_fxexpr, _ax_fyexpr])))$
+         map(lambda([_ax_e], ax__values_on_grid(_ax_e, _ax_xvar, _ax_xs, _ax_yvar, _ax_ys, false)), [_ax_fxexpr, _ax_fyexpr])))$
 
 /* Sample a 3D parametric curve: returns [xs, ys, zs] */
 ax__sample_parametric_3d(_ax_xexpr, _ax_yexpr, _ax_zexpr, _ax_tvar, _ax_tlo, _ax_thi, _ax_n) := block(
@@ -510,7 +511,11 @@ ax__sample_3d(_ax_expr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, 
   [_ax_xs_flat, _ax_ys_flat, _ax_zs_flat, _ax_vals_flat])$
 
 /* Sample a 3D vector field (Fx, Fy, Fz) on a grid.
-   Returns [xs, ys, zs, us, vs, ws] as flat arrays (Plotly cone format). */
+   Returns [xs, ys, zs, us, vs, ws] as flat arrays (Plotly cone format).
+   Where any component has no real value (an error, or a complex number)
+   the field is undefined, and all three components are 0.0: a zero
+   component would point the cone the wrong way, and a null one is not a
+   number Plotly can draw. */
 ax__sample_vector_field_3d(_ax_fxexpr, _ax_fyexpr, _ax_fzexpr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_zvar, _ax_zlo, _ax_zhi, _ax_ng) := block(
   [_ax_xstep, _ax_ystep, _ax_zstep, _ax_xpts, _ax_ypts, _ax_zpts, _ax_total, _ax_idx,
    _ax_xs_flat, _ax_ys_flat, _ax_zs_flat, _ax_us_flat, _ax_vs_flat, _ax_ws_flat,
@@ -541,9 +546,14 @@ ax__sample_vector_field_3d(_ax_fxexpr, _ax_fyexpr, _ax_fzexpr, _ax_xvar, _ax_xlo
         _ax_xs_flat[_ax_idx]: _ax_xpts[_ax_i],
         _ax_ys_flat[_ax_idx]: _ax_ypts[_ax_j],
         _ax_zs_flat[_ax_idx]: _ax_zpts[_ax_k],
-        _ax_us_flat[_ax_idx]: ax__value_at(_ax_subs, _ax_fxexpr, 0.0, _ax_conv),
-        _ax_vs_flat[_ax_idx]: ax__value_at(_ax_subs, _ax_fyexpr, 0.0, _ax_conv),
-        _ax_ws_flat[_ax_idx]: ax__value_at(_ax_subs, _ax_fzexpr, 0.0, _ax_conv)
+        block([_ax_u: ax__value_at(_ax_subs, _ax_fxexpr, false, _ax_conv),
+               _ax_v: ax__value_at(_ax_subs, _ax_fyexpr, false, _ax_conv),
+               _ax_w: ax__value_at(_ax_subs, _ax_fzexpr, false, _ax_conv)],
+          if not (numberp(_ax_u) and numberp(_ax_v) and numberp(_ax_w)) then
+            [_ax_u, _ax_v, _ax_w]: [0.0, 0.0, 0.0],
+          _ax_us_flat[_ax_idx]: _ax_u,
+          _ax_vs_flat[_ax_idx]: _ax_v,
+          _ax_ws_flat[_ax_idx]: _ax_w)
       ),
   [_ax_xs_flat, _ax_ys_flat, _ax_zs_flat, _ax_us_flat, _ax_vs_flat, _ax_ws_flat])$
 
@@ -1883,14 +1893,20 @@ ax__trace_vector_field_2d(_ax_obj, _ax_style) := block(
   _ax_data: ax__sample_vector_field_2d(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_ng),
   _ax_xs: _ax_data[1], _ax_ys: _ax_data[2], _ax_fxmat: _ax_data[3], _ax_fymat: _ax_data[4],
 
-  /* Find maximum magnitude for auto-scaling */
+  /* Find maximum magnitude for auto-scaling.  Where a component has no
+     real value (an error, or a complex number whose square could still
+     be real) the field is undefined, and that point gets no arrow. */
   _ax_max_mag: 0.0,
   for _ax_i: 1 thru _ax_ng do
-    for _ax_j: 1 thru _ax_ng do block([_ax_m: sqrt(_ax_fxmat[_ax_i][_ax_j]^2 + _ax_fymat[_ax_i][_ax_j]^2)],
-      if numberp(_ax_m) and _ax_m > _ax_max_mag then _ax_max_mag: _ax_m),
+    for _ax_j: 1 thru _ax_ng do
+      if numberp(_ax_fxmat[_ax_i][_ax_j]) and numberp(_ax_fymat[_ax_i][_ax_j]) then
+        block([_ax_m: sqrt(_ax_fxmat[_ax_i][_ax_j]^2 + _ax_fymat[_ax_i][_ax_j]^2)],
+          if _ax_m > _ax_max_mag then _ax_max_mag: _ax_m),
 
-  /* Scale: make longest arrow about 80% of grid cell size */
-  _ax_cell_size: min((float(_ax_xhi) - float(_ax_xlo)) / (_ax_ng - 1), (float(_ax_yhi) - float(_ax_ylo)) / (_ax_ng - 1)),
+  /* Scale: make longest arrow about 80% of grid cell size.  The cell size
+     is a length, positive whichever way round the ranges are given, or a
+     reversed range would turn every arrow around. */
+  _ax_cell_size: min(abs(float(_ax_xhi) - float(_ax_xlo)) / (_ax_ng - 1), abs(float(_ax_yhi) - float(_ax_ylo)) / (_ax_ng - 1)),
   _ax_scale_factor: if _ax_max_mag > 0 then 0.8 * _ax_cell_size / _ax_max_mag * float(_ax_sc)
                 else _ax_cell_size * 0.8 * float(_ax_sc),
 
@@ -1900,9 +1916,10 @@ ax__trace_vector_field_2d(_ax_obj, _ax_style) := block(
 
   for _ax_i: 1 thru _ax_ng do
     for _ax_j: 1 thru _ax_ng do block(
-      [_ax_fx_val: _ax_fxmat[_ax_i][_ax_j], _ax_fy_val: _ax_fymat[_ax_i][_ax_j], _ax_mag, _ax_dx, _ax_dy, _ax_angle_deg],
-      _ax_mag: sqrt(_ax_fx_val^2 + _ax_fy_val^2),
-      if numberp(_ax_mag) and _ax_mag > 1e-15 then (
+      [_ax_fx_val: _ax_fxmat[_ax_i][_ax_j], _ax_fy_val: _ax_fymat[_ax_i][_ax_j], _ax_mag: 0.0, _ax_dx, _ax_dy, _ax_angle_deg],
+      if numberp(_ax_fx_val) and numberp(_ax_fy_val) then
+        _ax_mag: sqrt(_ax_fx_val^2 + _ax_fy_val^2),
+      if _ax_mag > 1e-15 then (
         if _ax_norm = true then (
           _ax_dx: _ax_fx_val / _ax_mag * _ax_cell_size * 0.4 * float(_ax_sc),
           _ax_dy: _ax_fy_val / _ax_mag * _ax_cell_size * 0.4 * float(_ax_sc)
