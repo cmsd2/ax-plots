@@ -9,6 +9,13 @@ compatibility).
 
 ### Fixed
 
+- **A branch an `if` doesn't take can't make a gap**: a sample put its
+  value into the whole expression, which simplified every branch, so
+  `explicit(if x <= 0 then 0 else log(x), x, -1, 1)` had a gap at `x = 0`
+  (from `log(0.0)`), and `if x > 700 then 0 else exp(x)` had gaps wherever
+  `exp` overflowed.  Samples now put the value into the conditions first
+  and then into the chosen branch only.  Streamlines evaluate their field
+  the same way.
 - **Streamlines run backward for as long as forward**: each streamline is
   integrated forward from `t0` to `tf` and backward from its start, but the
   backward pass ran for `tf + t0` instead of `tf - t0`.  With the default
