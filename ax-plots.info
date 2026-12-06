@@ -209,19 +209,24 @@ File: ax-plots.info,  Node: Layout Options,  Next: Supported Objects,  Prev: Sty
 1.3.1.2 Layout Options
 ......................
 
-Option                Description
+Option                      Description
 --------------------------------------------------------------------------
-‘title’               Plot title
-‘xlabel’ / ‘ylabel’   Axis labels
-‘xrange’ / ‘yrange’   Axis ranges, e.g. ‘xrange=[-5,5]’
-‘grid’                Show grid lines (‘true’/‘false’)
-‘showlegend’          Show legend (‘true’/‘false’)
-‘aspect_ratio’        Lock aspect ratio (‘true’/‘false’)
-‘width’               Fixed plot width in pixels
-‘height’              Fixed plot height in pixels
-‘logx’ / ‘logy’       Log-scale axes (‘true’/‘false’)
-‘plot_bgcolor’        Plot-area background color (default ‘"white"’)
-‘paper_bgcolor’       Outer figure background color (default ‘"white"’)
+‘title’                     Plot title
+‘xlabel’ / ‘ylabel’         Axis labels
+‘xrange’ / ‘yrange’         Axis ranges, e.g. ‘xrange=[-5,5]’
+‘grid’                      Show grid lines (‘true’/‘false’)
+‘showlegend’                Show legend (‘true’/‘false’)
+‘aspect_ratio’              Lock aspect ratio (‘true’/‘false’)
+‘width’                     Fixed plot width in pixels
+‘height’                    Fixed plot height in pixels
+‘logx’ / ‘logy’             Log-scale axes (‘true’/‘false’).  With
+                            ‘logx=true’, expressions over a positive
+                            range are sampled evenly in log(x), as in
+                            ‘plot2d’
+‘plot_bgcolor’              Plot-area background color (default
+                            ‘"white"’)
+‘paper_bgcolor’             Outer figure background color (default
+                            ‘"white"’)
 
 Options are written and applied as in ‘ax_draw2d’.  To give an option
 whose name is also one of your variables, quote it (see Variable Names
@@ -808,7 +813,10 @@ Option                      Description
                             layout (see Raw Plotly)
 ‘bar_mode’                  Bar/histogram grouping: ‘"group"’,
                             ‘"stack"’, ‘"overlay"’
-‘logx’ / ‘logy’             Log-scale axes (‘true’/‘false’)
+‘logx’ / ‘logy’             Log-scale axes (‘true’/‘false’).  With
+                            ‘logx=true’, ‘explicit’ over a positive
+                            range samples evenly in log(x), as ‘plot2d’
+                            does
 ‘plot_bgcolor’              Plot-area background color (default
                             ‘"white"’)
 ‘paper_bgcolor’             Outer figure background color (default
@@ -2115,79 +2123,79 @@ Node: Function ax_plot2d y1 x1 y2 x2 ... options3160
 Node: Examples4335
 Node: Style Options5578
 Node: Layout Options6691
-Node: Function ax_draw2d [args]7881
-Node: Supported Objects8698
-Node: Examples 211713
-Node: Labels Arrows and Polygons13215
-Node: Arrowheads and Filled Areas15656
-Node: Decorations16826
-Node: Diagrams19225
-Node: Shapes20817
-Node: Raw Plotly21729
-Node: Data Values22311
-Node: Conditional Expressions22994
-Node: Per-object Options23617
-Node: Lists and Groups24272
-Node: Style Options 225219
-Node: Layout Options 231718
-Node: Variable Names35591
-Node: Function ax_polar expr [var lo hi]36384
-Node: Examples 337000
-Node: Style Options 337463
-Node: Layout Options 338269
-Node: 3D Plotting40057
-Node: Function ax_draw3d [args]40250
-Node: Supported Draw Objects40624
-Node: Examples 442862
-Node: Style Options 444634
-Node: Layout Options 445345
-Node: Animation and Interaction47666
-Node: Function animate object [param lo hi] / animate object [param lo hi n]47958
-Node: Examples 548897
-Node: What can be animated49695
-Node: Playback options51213
-Node: Reactive plots52352
-Node: Examples 653881
-Node: How it works55193
-Node: Statistical Charts55977
-Node: Function ax_bar categories values56495
-Node: Examples 757284
-Node: Relevant Options58553
-Node: Layout Options 558976
-Node: Function ax_histogram data59480
-Node: Examples 860001
-Node: Relevant Options 260660
-Node: Layout Options 661056
-Node: Function ax_heatmap z_matrix61560
-Node: Examples 962246
-Node: Relevant Options 362758
-Node: Function ax_box data / ax_box data category63566
-Node: Examples 1064154
-Node: Relevant Options 464573
-Node: Function ax_violin data / ax_violin data category65472
-Node: Examples 1166083
-Node: Relevant Options 566438
-Node: Function ax_pie values / ax_pie values labels67139
-Node: Examples 1267695
-Node: Relevant Options 667994
-Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors68597
-Node: Examples 1369216
-Node: Relevant Options 769636
-Node: Field Plots70133
-Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi70459
-Node: Examples 1471041
-Node: Relevant Options 871591
-Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi72412
-Node: Examples 1572998
-Node: Relevant Options 973677
-Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi74314
-Node: Examples 1675100
-Node: Relevant Options 1075536
-Node: Graphs76195
-Node: Function ax_graph positions edges76347
-Node: Examples 1778586
-Node: Relevant Options 1179599
-Node: Function and variable index80876
+Node: Function ax_draw2d [args]8200
+Node: Supported Objects9017
+Node: Examples 212032
+Node: Labels Arrows and Polygons13534
+Node: Arrowheads and Filled Areas15975
+Node: Decorations17145
+Node: Diagrams19544
+Node: Shapes21136
+Node: Raw Plotly22048
+Node: Data Values22630
+Node: Conditional Expressions23313
+Node: Per-object Options23936
+Node: Lists and Groups24591
+Node: Style Options 225538
+Node: Layout Options 232037
+Node: Variable Names36102
+Node: Function ax_polar expr [var lo hi]36895
+Node: Examples 337511
+Node: Style Options 337974
+Node: Layout Options 338780
+Node: 3D Plotting40568
+Node: Function ax_draw3d [args]40761
+Node: Supported Draw Objects41135
+Node: Examples 443373
+Node: Style Options 445145
+Node: Layout Options 445856
+Node: Animation and Interaction48177
+Node: Function animate object [param lo hi] / animate object [param lo hi n]48469
+Node: Examples 549408
+Node: What can be animated50206
+Node: Playback options51724
+Node: Reactive plots52863
+Node: Examples 654392
+Node: How it works55704
+Node: Statistical Charts56488
+Node: Function ax_bar categories values57006
+Node: Examples 757795
+Node: Relevant Options59064
+Node: Layout Options 559487
+Node: Function ax_histogram data59991
+Node: Examples 860512
+Node: Relevant Options 261171
+Node: Layout Options 661567
+Node: Function ax_heatmap z_matrix62071
+Node: Examples 962757
+Node: Relevant Options 363269
+Node: Function ax_box data / ax_box data category64077
+Node: Examples 1064665
+Node: Relevant Options 465084
+Node: Function ax_violin data / ax_violin data category65983
+Node: Examples 1166594
+Node: Relevant Options 566949
+Node: Function ax_pie values / ax_pie values labels67650
+Node: Examples 1268206
+Node: Relevant Options 668505
+Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors69108
+Node: Examples 1369727
+Node: Relevant Options 770147
+Node: Field Plots70644
+Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi70970
+Node: Examples 1471552
+Node: Relevant Options 872102
+Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi72923
+Node: Examples 1573509
+Node: Relevant Options 974188
+Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi74825
+Node: Examples 1675611
+Node: Relevant Options 1076047
+Node: Graphs76706
+Node: Function ax_graph positions edges76858
+Node: Examples 1779097
+Node: Relevant Options 1180110
+Node: Function and variable index81387
 
 End Tag Table
 
