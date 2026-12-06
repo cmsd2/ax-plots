@@ -54,7 +54,10 @@ ax__num(_ax_e) := float(ax__fold_if(_ax_e))$
 
 /* Convert a Maxima value to a JSON-safe float string. Non-finite → "null".
    Numeric constants (%pi/2, atan(3), sqrt(2)) are floated first; anything
-   that still isn't a number (free symbols, inf, und, false) → "null". */
+   that still isn't a number (free symbols, inf, und, false) → "null".
+   string() prints a float to fpprintprec digits, so the entry points
+   (ax__draw2d_impl, ax__draw3d_impl, ax_polar) bind fpprintprec to 0,
+   which prints every digit needed to read the same float back. */
 ax__float_to_json(_ax_v) :=
   if numberp(_ax_v) and _ax_v = _ax_v then (
     block([_ax_fv: float(_ax_v)],
@@ -2946,7 +2949,7 @@ ax_draw2d([ax__args]) := ax__draw2d_impl(ax__args, false)$
    view_id is allocated; otherwise the supplied id is used and no
    new registry entry is made (re-renders keep the original entry). */
 ax__draw2d_impl(ax__args_in, _ax_reuse_view_id) := block(
-  [ax__args, _ax_signal_names, _ax_has_signals, _ax_view_id, _ax_reactive_json,
+  [fpprintprec: 0, ax__args, _ax_signal_names, _ax_has_signals, _ax_view_id, _ax_reactive_json,
    _ax_traces, _ax_lay: [], _ax_annotations, _ax_shapes, _ax_layout_opts, _ax_style,
    _ax_animate_specs, _ax_anim_param, _ax_anim_lo, _ax_anim_hi, _ax_anim_n, _ax_has_anim,
    _ax_param_values, _ax_frames_jsons, _ax_layout_json, _ax_slider_json, _ax_updatemenus_json, _ax_redraw],
@@ -3067,7 +3070,7 @@ ax_draw3d([ax__args]) := ax__draw3d_impl(ax__args, false)$
    reactive re-render path.  Mirrors ax__draw2d_impl: a false reuse id
    allocates a fresh registry entry; an explicit id keeps the original. */
 ax__draw3d_impl(ax__args_in, _ax_reuse_view_id) := block(
-  [ax__args, _ax_signal_names, _ax_has_signals, _ax_view_id, _ax_reactive_json,
+  [fpprintprec: 0, ax__args, _ax_signal_names, _ax_has_signals, _ax_view_id, _ax_reactive_json,
    _ax_traces, _ax_layout_opts, _ax_style,
    _ax_animate_specs, _ax_anim_param, _ax_anim_lo, _ax_anim_hi, _ax_anim_n, _ax_has_anim,
    _ax_param_values, _ax_frames_jsons, _ax_layout_json, _ax_slider_json, _ax_updatemenus_json],
@@ -3297,7 +3300,7 @@ ax__build_layout_polar(_ax_opts) := block(
    ax_polar(expr, [θ, lo, hi], opts...)
    ax_polar([e1, e2, ...], [θ, lo, hi], opts...) */
 ax_polar([ax__args]) := block(
-  [_ax_exprs, _ax_range, _ax_var, _ax_lo, _ax_hi, _ax_opts, _ax_traces, _ax_layout_opts, _ax_style,
+  [fpprintprec: 0, _ax_exprs, _ax_range, _ax_var, _ax_lo, _ax_hi, _ax_opts, _ax_traces, _ax_layout_opts, _ax_style,
    _ax_n, _ax_data, _ax_xs, _ax_ys, _ax_rs, _ax_thetas, _ax_parts, _ax_expr],
   if length(ax__args) < 2 then
     error("ax_polar requires at least an expression and a range"),
