@@ -64,6 +64,13 @@ block([linel: 30],
 [[false, false, false, true], [false, false, false, true],
  [false, false, false, true], [false, false, false, true]];
 
+/* the path starts a line of its own, as it did with print: text printed
+   just before without a newline used to be joined to it ("x = 3/var/...") */
+block([out: ax__t_printed(lambda([], (printf(true, "x = 3"),
+                                      ax_draw2d(explicit(x, x, 0, 1, nticks = 2)))))],
+  [is(sequal(substring(out, 1, 7), sconcat("x = 3", ascii(10)))), ssearch("3/", out)]);
+[true, false];
+
 /* --- numeric coercion --------------------------------------------------- */
 
 /* numeric constants are floated instead of becoming null */
