@@ -39,4 +39,6 @@ ax_draw2d(
 | `name` | auto | Legend entry |
 | `opacity` | 1.0 | Trace opacity |
 
+A grid point where either component has no value (a pole, `log(0)`, a complex number) gets no arrow. Arrows point along the field whichever way round the ranges are given.
+
 See also: `ax_draw2d`, `ax_streamline`

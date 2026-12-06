@@ -52,7 +52,15 @@ for all frames at once by `numerics`' `compile_grid`, which is several times
 faster for long animations.  This needs a `numerics` with `compile_grid`
 (published to the mxpm index on 2026-10-19).  An `explicit` whose expression
 contains an `if` is sampled frame by frame instead, since `compile_grid`
-doesn't decide the `if`.
+doesn't decide the `if`, and so is one on a plot with `logx=true`, whose
+samples are spaced evenly in log(x).  Where the curve has no value (a pole,
+`log(0)`, a complex number) the frame has a gap, as a static plot does:
+numerics 0.2.2 and later mark those samples for the fast path, and with
+earlier numerics the animation is sampled frame by frame.
+
+A parameter value at which the expression has no value for any x, such as
+`k = 0` in `log(k) + x` or `sin(k*x)/k`, gives a frame that is all gaps;
+the rest of the animation plays as usual.
 
 #### Playback options
 
