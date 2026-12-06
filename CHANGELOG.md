@@ -9,6 +9,11 @@ compatibility).
 
 ### Fixed
 
+- **Streamlines run backward for as long as forward**: each streamline is
+  integrated forward from `t0` to `tf` and backward from its start, but the
+  backward pass ran for `tf + t0` instead of `tf - t0`.  With the default
+  `t_range = [0, 10]` the two agree; with `t_range = [5, 6]` the backward
+  half ran 11 time units instead of 1, and a negative `t0` cut it short.
 - **`ax_plot2d` options after the curves apply to them**: a style option
   applied only to the pairs after it, so `ax_plot2d(x^2, [x, -3, 3],
   color="red")`, the documented example, drew a curve in the default colour,

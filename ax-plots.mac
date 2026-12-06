@@ -1980,9 +1980,10 @@ ax__trace_streamline_2d(_ax_obj, _ax_style) := block(
     /* Integrate forward */
     _ax_path_fwd: ax__rk4_trajectory(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_yvar, _ax_x0, _ax_y0,
                                   _ax_tr[1], _ax_tr[2], abs(_ax_h), _ax_xlo, _ax_xhi, _ax_ylo, _ax_yhi),
-    /* Integrate backward */
+    /* Integrate backward over the same span, tf - t0 (the field doesn't
+       depend on t, so only the span matters) */
     _ax_path_bwd: ax__rk4_trajectory(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_yvar, _ax_x0, _ax_y0,
-                                  _ax_tr[1], -_ax_tr[2], -abs(_ax_h), _ax_xlo, _ax_xhi, _ax_ylo, _ax_yhi),
+                                  _ax_tr[2], _ax_tr[1], -abs(_ax_h), _ax_xlo, _ax_xhi, _ax_ylo, _ax_yhi),
     /* Combine: reverse of backward + forward (skip duplicate start point) */
     _ax_full_path: append(reverse(_ax_path_bwd), rest(_ax_path_fwd)),
 
