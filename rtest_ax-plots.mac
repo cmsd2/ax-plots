@@ -940,6 +940,18 @@ block([inner: explicit(sin(k*x), x, -1, 1), fr],
  numberp(ssearch("\"redraw\":false}", ax__build_slider_json([0.0, 1.0], k, [], false)))];
 [true, true, true];
 
+/* a frame where the expression has no value for any x is gaps, not an
+   error that loses the animation: log(k) + x at k = 0, and 1/k at k = 0 */
+block([f: ax__build_frames_2d([[explicit(log(k) + x, x, 0, 1),
+                                ax__apply_option(ax__default_style(), 'nticks = 3), 0, 1]],
+                              k, [0.0, 1.0])],
+  [numberp(ssearch("\"y\":[null,null,null]", f[1])), numberp(ssearch("\"y\":[0.0,0.5,1.0]", f[2]))]);
+[true, true];
+
+block([s: make_string_output_stream()],
+  with_stdout(s, ax_draw3d(animate(explicit(x + y/k, x, 0, 1, y, 0, 1, nticks = 2), [k, 0, 1, 2]))));
+done;
+
 /* --- if-expressions whose conditions become constant ---------------------- */
 
 /* ax__fold_if takes the branch Maxima's if would take, keeps an if it can't
