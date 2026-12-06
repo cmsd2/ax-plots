@@ -61,7 +61,8 @@ Grid sizes are limited to keep the plots responsive; a value above the
 limit falls back to the default.  `nticks` is at most 200 for surfaces
 (default 50) and at most 50 for `implicit` (default 20); `ngrid` is at most
 15 for `ax_vector_field3d` (default 8, so 512 cones).  `normalize=true` draws
-all cones the same size.
+all cones the same size.  A grid point where any component of the field has
+no value gets a zero vector.
 
 As in `ax_draw2d`, arguments may be lists of objects, and
 `group(obj, ..., opt=val, ...)` applies options to the objects in it only.
