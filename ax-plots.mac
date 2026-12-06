@@ -2705,21 +2705,26 @@ ax__can_fast_sample_2d(_ax_spec) := block(
    Returns [rows, xs_json] where rows[i+1] is the list of y-values
    for frame i and xs_json is the pre-built x-axis JSON string
    (same for every frame; building it once saves N JSON builds
-   per animation). */
+   per animation).  Returns false when any sample has no real value
+   (a pole, a complex number): the caller then samples each frame as a
+   static plot would, with gaps there. */
 ax__bulk_sample_explicit_2d(spec, param, param_values) := block(
-  [inner: spec[1], style: spec[2], expr, var, lo, hi, n, n_frames,
+  [inner: spec[1], style: spec[2], expr, var, lo, hi, n, n_frames, h,
    grid_data, mat, rows, xs, xs_json],
   expr: args(inner)[1], var: args(inner)[2],
   lo:   float(args(inner)[3]), hi: float(args(inner)[4]),
   n: ax__style_get(style, 'nticks), if n = false then n: 500,
   n_frames: length(param_values),
-  grid_data: compile_grid(expr,
-                          [[param, param_values[1],
-                            param_values[n_frames], n_frames],
-                           [var, lo, hi, n]]),
+  grid_data: ax__compile_grid_real(expr,
+                                    [[param, param_values[1],
+                                      param_values[n_frames], n_frames],
+                                     [var, lo, hi, n]]),
+  if grid_data = false then return(false),
   mat:  np_to_matrix(grid_data),
   rows: args(mat),
-  xs:   makelist(lo + i * (hi - lo) / (n - 1), i, 0, n - 1),
+  /* the x samples compile_grid and ax__sample_1d take: lo + i*h */
+  h:    (hi - lo) / (n - 1),
+  xs:   makelist(lo + i * h, i, 0, n - 1),
   xs_json: ax__float_list_to_json_fast(xs),
   [rows, xs_json])$
 

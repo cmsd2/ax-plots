@@ -7,6 +7,16 @@ compatibility).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Animations match the static plot where the curve has gaps**: with
+  numerics loaded, an animated `explicit` is sampled for every frame at
+  once by `compile_grid`, which took the real part of a complex value
+  (`sqrt(x - k)` came out 0 where a static plot has a gap) and failed with
+  a Lisp type error when a sample hit a pole or `log(0)`.  When any sample
+  has no real value, the animation now samples each frame as a static plot
+  does.
+
 ## [0.3.1] - 2026-12-04
 
 ### Added
