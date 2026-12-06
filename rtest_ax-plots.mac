@@ -952,6 +952,24 @@ errcatch(ax__trace_bar_2d(ax_bar([1, 2], [1, q]), ax__default_style()));
 ax__can_fast_sample_2d([explicit(if x > 0 then k*x else -x, x, -1, 1), ax__default_style()]);
 false;
 
+/* a branch an if doesn't take is not evaluated at a sample, so it can't
+   make a gap: log(0.0), exp(1000.0) and log(0.0) again sit in branches
+   the conditions don't choose */
+[ax__value_at([x = 0.0], if x <= 0 then 0 else log(x), false, 'ax__num),
+ ax__value_at([x = 1000.0], if x > 700 then 0 else exp(x), false, 'ax__num),
+ ax__value_at([x = 0.0, y = 0.0], if x < 1 then (if y > 0 then log(y) else 7) else x, false, 'ax__num)];
+[0.0, 0.0, 7.0];
+
+/* the same for a sampled curve: the middle sample, x = 0, is 0 */
+numberp(ssearch("\"y\":[0.0,0.0,0.0]",
+  ax__build_trace_2d(explicit(if x <= 0 then 0 else log(x), x, -1, 1),
+                     ax__apply_option(ax__default_style(), 'nticks = 3))));
+true;
+
+/* the taken branch still makes a gap where it has no value */
+ax__value_at([x = 0.0], if x < 1 then 1/x else 2, false, 'ax__num);
+false;
+
 /* --- user globals named like options, objects or colours ----------------- */
 
 /* option, object and colour names are compared quoted, so a user's globals

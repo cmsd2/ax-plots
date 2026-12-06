@@ -48,6 +48,28 @@ ax__fold_if(_ax_e) :=
 /* float() after resolving if-expressions with constant conditions */
 ax__num(_ax_e) := float(ax__fold_if(_ax_e))$
 
+/* EXPR with SUBS put in, where each if-expression keeps only the branch
+   its conditions choose at SUBS.  subst on the whole expression would
+   simplify every branch, so subst(x = 0.0, if x <= 0 then 0 else log(x))
+   signals log(0) although the branch taken is 0, and the sample became a
+   gap.  Here SUBS go into the conditions first; Maxima's if chooses the
+   branch, as in ax__fold_if, and only that branch gets SUBS.  An if whose
+   conditions stay undecided gets SUBS everywhere, as before. */
+ax__subst_if(_ax_subs, _ax_e) :=
+  if mapatom(_ax_e) or freeof("if", _ax_e) then subst(_ax_subs, _ax_e)
+  else if op(_ax_e) = "if" then block([_ax_a: args(_ax_e), _ax_conds, _ax_r, _ax_c],
+    /* the conditions with SUBS in; one that still holds a variable can't
+       be decided, and ev would evaluate that variable */
+    _ax_conds: makelist(subst(_ax_subs, _ax_a[_ax_k]), _ax_k, 1, length(_ax_a), 2),
+    if some(lambda([_ax_q], listofvars(_ax_q) # []), _ax_conds) then return(subst(_ax_subs, _ax_e)),
+    _ax_r: errcatch(block([prederror: false],
+      ev(apply("if", makelist(if oddp(_ax_k) then _ax_conds[(_ax_k + 1) / 2] else _ax_k,
+                              _ax_k, 1, length(_ax_a)))))),
+    if _ax_r = [] or not integerp(first(_ax_r)) then return(subst(_ax_subs, _ax_e)),
+    _ax_c: _ax_a[first(_ax_r)],
+    if symbolp(_ax_c) and string(_ax_c) = "false" then false else ax__subst_if(_ax_subs, _ax_c))
+  else map(lambda([_ax_x], ax__subst_if(_ax_subs, _ax_x)), _ax_e)$
+
 /* ========================================================================
  * JSON builder helpers
  * ======================================================================== */
@@ -364,7 +386,8 @@ ax__converter(_ax_expr) := if freeof("if", _ax_expr) then 'float else 'ax__num$
    converted by CONV, or GAP where it has no numeric value (an error, a
    pole, a free symbol) */
 ax__value_at(_ax_subs, _ax_expr, _ax_gap, _ax_conv) :=
-  block([_ax_v: errcatch(apply(_ax_conv, [subst(_ax_subs, _ax_expr)]))],
+  block([_ax_v: errcatch(apply(_ax_conv, [if _ax_conv = 'ax__num then ax__subst_if(_ax_subs, _ax_expr)
+                                          else subst(_ax_subs, _ax_expr)]))],
     if _ax_v = [] then _ax_gap else first(_ax_v))$
 
 /* Values of EXPR at each of VALS for VAR, with false for gaps */
@@ -540,14 +563,14 @@ ax__rk4_trajectory(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_yvar, _ax_x0, _ax_y0, _
   for _ax_rk_i thru _ax_nsteps do (
     _ax_ev: errcatch(block(
       [_ax_k1x, _ax_k1y, _ax_k2x, _ax_k2y, _ax_k3x, _ax_k3y, _ax_k4x, _ax_k4y, _ax_xn, _ax_yn],
-      _ax_k1x: ax__num(subst([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fxexpr)),
-      _ax_k1y: ax__num(subst([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fyexpr)),
-      _ax_k2x: ax__num(subst([_ax_xvar=_ax_xc+_ax_h2*_ax_k1x, _ax_yvar=_ax_yc+_ax_h2*_ax_k1y], _ax_fxexpr)),
-      _ax_k2y: ax__num(subst([_ax_xvar=_ax_xc+_ax_h2*_ax_k1x, _ax_yvar=_ax_yc+_ax_h2*_ax_k1y], _ax_fyexpr)),
-      _ax_k3x: ax__num(subst([_ax_xvar=_ax_xc+_ax_h2*_ax_k2x, _ax_yvar=_ax_yc+_ax_h2*_ax_k2y], _ax_fxexpr)),
-      _ax_k3y: ax__num(subst([_ax_xvar=_ax_xc+_ax_h2*_ax_k2x, _ax_yvar=_ax_yc+_ax_h2*_ax_k2y], _ax_fyexpr)),
-      _ax_k4x: ax__num(subst([_ax_xvar=_ax_xc+_ax_h*_ax_k3x, _ax_yvar=_ax_yc+_ax_h*_ax_k3y], _ax_fxexpr)),
-      _ax_k4y: ax__num(subst([_ax_xvar=_ax_xc+_ax_h*_ax_k3x, _ax_yvar=_ax_yc+_ax_h*_ax_k3y], _ax_fyexpr)),
+      _ax_k1x: ax__num(ax__subst_if([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fxexpr)),
+      _ax_k1y: ax__num(ax__subst_if([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fyexpr)),
+      _ax_k2x: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h2*_ax_k1x, _ax_yvar=_ax_yc+_ax_h2*_ax_k1y], _ax_fxexpr)),
+      _ax_k2y: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h2*_ax_k1x, _ax_yvar=_ax_yc+_ax_h2*_ax_k1y], _ax_fyexpr)),
+      _ax_k3x: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h2*_ax_k2x, _ax_yvar=_ax_yc+_ax_h2*_ax_k2y], _ax_fxexpr)),
+      _ax_k3y: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h2*_ax_k2x, _ax_yvar=_ax_yc+_ax_h2*_ax_k2y], _ax_fyexpr)),
+      _ax_k4x: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h*_ax_k3x, _ax_yvar=_ax_yc+_ax_h*_ax_k3y], _ax_fxexpr)),
+      _ax_k4y: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h*_ax_k3x, _ax_yvar=_ax_yc+_ax_h*_ax_k3y], _ax_fyexpr)),
       _ax_xn: _ax_xc + _ax_h*(_ax_k1x + 2*_ax_k2x + 2*_ax_k3x + _ax_k4x)/6,
       _ax_yn: _ax_yc + _ax_h*(_ax_k1y + 2*_ax_k2y + 2*_ax_k3y + _ax_k4y)/6,
       [_ax_xn, _ax_yn]
