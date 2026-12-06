@@ -42,6 +42,28 @@ block([fpprintprec: 4, linel: 10000, s2: make_string_output_stream(), s3: make_s
    numberp(ssearch("\"theta\":[0.0,19.098593171027442]", ax__t_json(sp)))]);
 [true, true, true];
 
+/* --- quiet sampling --------------------------------------------------------- */
+
+/* everything a plot prints: only the figure's path, on one line however
+   short linel is.  Samples with no value (1/x at x = 0, log(0), a pole in
+   a streamline's field, an if decided at x = 0) used to print an error
+   message each, and a long path wrapped at linel with a backslash. */
+(ax__t_printed(f) := block([s: make_string_output_stream()],
+   with_stdout(s, f()), get_output_stream_string(s)),
+ true);
+true;
+
+block([linel: 30],
+  map(lambda([f], block([out: ax__t_printed(f)],
+                    [ssearch("undefined", out), ssearch("encountered", out), ssearch("\\", out),
+                     is(sequal(substring(out, slength(out) - 12), sconcat(".plotly.json", ascii(10))))])),
+      [lambda([], ax_draw2d(explicit(1/x, x, -1, 1, nticks = 3))),
+       lambda([], ax_draw2d(explicit(log(x), x, 0, 1, nticks = 3))),
+       lambda([], ax_draw2d(initial_points = [[0.5, 0.5]], ax_streamline(1/(x - 1), 1, x, 0, 2, y, 0, 2))),
+       lambda([], ax_draw2d(animate(explicit(1/(x - k), x, 0, 1, nticks = 3), [k, 0, 1, 2])))]));
+[[false, false, false, true], [false, false, false, true],
+ [false, false, false, true], [false, false, false, true]];
+
 /* --- numeric coercion --------------------------------------------------- */
 
 /* numeric constants are floated instead of becoming null */

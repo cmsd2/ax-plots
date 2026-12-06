@@ -39,7 +39,7 @@ ax__fold_if(_ax_e) :=
     if some(lambda([_ax_k], listofvars(_ax_a[_ax_k]) # []), makelist(_ax_k, _ax_k, 1, length(_ax_a), 2))
       then return(map(ax__fold_if, _ax_e)),
     _ax_probe: apply("if", makelist(if oddp(_ax_k) then _ax_a[_ax_k] else _ax_k, _ax_k, 1, length(_ax_a))),
-    _ax_r: errcatch(block([prederror: false], ev(_ax_probe))),
+    _ax_r: errcatch(block([prederror: false, errormsg: false], ev(_ax_probe))),
     if _ax_r = [] or not integerp(first(_ax_r)) then return(if _ax_r = [] then _ax_e else map(ax__fold_if, _ax_e)),
     _ax_c: _ax_a[first(_ax_r)],
     if symbolp(_ax_c) and string(_ax_c) = "false" then false else ax__fold_if(_ax_c))
@@ -389,9 +389,10 @@ ax__sample_subs: []$
 
 /* Value of EXPR at one point, given as a list of var = value equations and
    converted by CONV, or GAP where it has no numeric value (an error, a
-   pole, a free symbol) */
+   pole, a free symbol).  The error becomes the gap, so its message isn't
+   printed: plotting 1/x would print one for every sample at x = 0. */
 ax__value_at(_ax_subs, _ax_expr, _ax_gap, _ax_conv) :=
-  block([_ax_v: errcatch(block([_ax_s: append(ax__sample_subs, _ax_subs)],
+  block([_ax_v: errcatch(block([errormsg: false, _ax_s: append(ax__sample_subs, _ax_subs)],
            apply(_ax_conv, [if _ax_conv = 'ax__num then ax__subst_if(_ax_s, _ax_expr)
                             else subst(_ax_s, _ax_expr)])))],
     if _ax_v = [] then _ax_gap else first(_ax_v))$
@@ -578,7 +579,7 @@ ax__rk4_trajectory(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_yvar, _ax_x0, _ax_y0, _
   _ax_nsteps: ceiling(abs(_ax_tf - _ax_t0) / abs(_ax_h)),
   for _ax_rk_i thru _ax_nsteps do (
     _ax_ev: errcatch(block(
-      [_ax_k1x, _ax_k1y, _ax_k2x, _ax_k2y, _ax_k3x, _ax_k3y, _ax_k4x, _ax_k4y, _ax_xn, _ax_yn],
+      [errormsg: false, _ax_k1x, _ax_k1y, _ax_k2x, _ax_k2y, _ax_k3x, _ax_k3y, _ax_k4x, _ax_k4y, _ax_xn, _ax_yn],
       _ax_k1x: ax__num(ax__subst_if([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fxexpr)),
       _ax_k1y: ax__num(ax__subst_if([_ax_xvar=_ax_xc, _ax_yvar=_ax_yc], _ax_fyexpr)),
       _ax_k2x: ax__num(ax__subst_if([_ax_xvar=_ax_xc+_ax_h2*_ax_k1x, _ax_yvar=_ax_yc+_ax_h2*_ax_k1y], _ax_fxexpr)),
@@ -2529,8 +2530,9 @@ ax__emit_plotly_with_meta(traces, layout, reactive_json) := block(
   stream: openw(path),
   printf(stream, "~a", json),
   close(stream),
-  /* Print the path so the Aximar parser can find and read the file */
-  print(path))$
+  /* Print the path so the Aximar parser can find and read the file.
+     printf, not print, so that a long path isn't wrapped at linel */
+  printf(true, "~a~%", path))$
 
 /* ========================================================================
  * Reactive views: detect signals, resolve them for sampling, emit
@@ -3006,7 +3008,7 @@ ax__emit_plotly_animated(traces, layout, frames_jsons) := block(
   stream: openw(path),
   printf(stream, "~a", json),
   close(stream),
-  print(path))$
+  printf(true, "~a~%", path))$
 
 /* ========================================================================
  * Public API: ax_draw2d, ax_draw3d, ax_plot2d

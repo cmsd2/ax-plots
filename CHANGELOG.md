@@ -9,6 +9,12 @@ compatibility).
 
 ### Fixed
 
+- **Plots print only the figure's path**: each sample with no value
+  (`1/x` at `x = 0`, `log(0)`, a pole in a streamline's field) printed
+  Maxima's error message, so a plot could fill a cell with
+  `expt: undefined: 0 to a negative exponent.` lines.  Those samples are
+  still gaps, now silently.  The path is printed with `printf`, so a short
+  `linel` no longer wraps it.
 - **An animation keeps going past a parameter value where the curve has
   no value**: `animate(explicit(log(k) + x, ...), [k, 0, 1])` failed with
   `log(0)`, because putting `k = 0` into the expression simplified it and
