@@ -9,6 +9,11 @@ compatibility).
 
 ### Fixed
 
+- **`showscale` works on heatmaps**: `showscale=false` and `showscale=true`
+  never reached an `ax_heatmap` trace (a test that could not pass hid the
+  first and nothing handled the second), so a heatmap always showed
+  Plotly's default colour bar.  Heatmaps now follow the option as contour
+  plots do.
 - **Plots keep every digit whatever `fpprintprec` is**: numbers went into
   the figure through `string()`, which prints `fpprintprec` digits, so with
   `fpprintprec: 4` set in a notebook every sample, grid point and range was
