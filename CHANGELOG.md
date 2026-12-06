@@ -9,6 +9,10 @@ compatibility).
 
 ### Fixed
 
+- **An animation keeps going past a parameter value where the curve has
+  no value**: `animate(explicit(log(k) + x, ...), [k, 0, 1])` failed with
+  `log(0)`, because putting `k = 0` into the expression simplified it and
+  signalled the error before any sample.  That frame is now all gaps.
 - **Vector fields leave out points where the field is undefined**: a
   component with no value (a pole) was taken as 0, so `ax_vector_field(1,
   1/x, ...)` drew arrows along x at `x = 0`.  A complex component could

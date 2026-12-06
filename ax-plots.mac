@@ -382,12 +382,18 @@ ax__check_numeric_data(_ax_lst, _ax_objname, _ax_axis) := block([_ax_i: 0, _ax_f
    float is also an option variable, whose value is false. */
 ax__converter(_ax_expr) := if freeof("if", _ax_expr) then 'float else 'ax__num$
 
+/* Equations every sample puts in before its own values: an animation
+   parameter, for a frame built with the parameter left in (see
+   ax__build_at_param) */
+ax__sample_subs: []$
+
 /* Value of EXPR at one point, given as a list of var = value equations and
    converted by CONV, or GAP where it has no numeric value (an error, a
    pole, a free symbol) */
 ax__value_at(_ax_subs, _ax_expr, _ax_gap, _ax_conv) :=
-  block([_ax_v: errcatch(apply(_ax_conv, [if _ax_conv = 'ax__num then ax__subst_if(_ax_subs, _ax_expr)
-                                          else subst(_ax_subs, _ax_expr)]))],
+  block([_ax_v: errcatch(block([_ax_s: append(ax__sample_subs, _ax_subs)],
+           apply(_ax_conv, [if _ax_conv = 'ax__num then ax__subst_if(_ax_s, _ax_expr)
+                            else subst(_ax_s, _ax_expr)])))],
     if _ax_v = [] then _ax_gap else first(_ax_v))$
 
 /* Values of EXPR at each of VALS for VAR, with false for gaps */
@@ -2676,6 +2682,21 @@ ax__animate_scatter_only_p(animate_specs, lay) :=
         animate_specs)
   and every(lambda([l], third(l) = false), lay)$
 
+/* The traces of animated object INNER at parameter value P, from BUILD
+   (ax__build_trace_2d or ax__build_trace_3d).  Putting P into INNER
+   simplifies its whole expression, and one with no value at P (log(k) or
+   1/k at k = 0) signals an error, which lost the whole animation.  Then
+   the traces are built with the parameter left in and each sample puts P
+   in with its own values, so the frame comes out as gaps.  An object that
+   needs P outside its samples (a range, a label's position) still signals
+   the error. */
+ax__build_at_param(_ax_build, _ax_inner, _ax_param, _ax_p, _ax_style) := block(
+  [_ax_r: block([errormsg: false],
+                errcatch(apply(_ax_build, [subst(_ax_p, _ax_param, _ax_inner), _ax_style])))],
+  if _ax_r # [] then first(_ax_r)
+  else block([ax__sample_subs: cons(_ax_param = _ax_p, ax__sample_subs)],
+    apply(_ax_build, [_ax_inner, _ax_style])))$
+
 /* Unpack animate(inner, [param, lo, hi[, n]]) into [inner, param, lo, hi, n]. */
 ax__animate_spec(obj) := block(
   [a, inner, spec, n],
@@ -2854,7 +2875,7 @@ ax__build_frames_2d(_ax_animate_specs, _ax_param, _ax_param_values, [_ax_lay_opt
         _ax_all_indices: endcons(_ax_start_idx, _ax_all_indices)
       ) else (
         /* Slow path: subst + per-frame trace build. */
-        _ax_raw: ax__build_trace_2d(subst(_ax_p, _ax_param, _ax_inner), _ax_style),
+        _ax_raw: ax__build_at_param('ax__build_trace_2d, _ax_inner, _ax_param, _ax_p, _ax_style),
         _ax_traces_list: if listp(_ax_raw) then _ax_raw else [_ax_raw],
         if length(_ax_traces_list) # _ax_count then
           error("animate: frame", _ax_i, "produced", length(_ax_traces_list),
@@ -2888,7 +2909,7 @@ ax__build_frames_3d(_ax_animate_specs, _ax_param, _ax_param_values) := block(
       _ax_style: _ax_spec[2],
       _ax_start_idx: _ax_spec[3],
       _ax_count: _ax_spec[4],
-      _ax_raw: ax__build_trace_3d(subst(_ax_p, _ax_param, _ax_inner), _ax_style),
+      _ax_raw: ax__build_at_param('ax__build_trace_3d, _ax_inner, _ax_param, _ax_p, _ax_style),
       _ax_traces_list: if listp(_ax_raw) then _ax_raw else [_ax_raw],
       if length(_ax_traces_list) # _ax_count then
         error("animate: frame", _ax_i, "produced", length(_ax_traces_list),
@@ -3055,7 +3076,7 @@ ax__draw2d_impl(ax__args_in, _ax_reuse_view_id) := block(
         _ax_inner:   _ax_split[1],
         _ax_ostyle:  ax__animate_style(_ax_split[2], _ax_inner),
         _ax_p_lo:    float(_ax_anim_lo),
-        _ax_raw0:    ax__build_trace_2d(subst(_ax_p_lo, _ax_anim_param, _ax_inner), _ax_ostyle),
+        _ax_raw0:    ax__build_at_param('ax__build_trace_2d, _ax_inner, _ax_anim_param, _ax_p_lo, _ax_ostyle),
         if ax__layout_result_p(_ax_raw0) then
           /* labels, arrows and shapes live in the layout: each frame
              carries the whole annotations / shapes arrays (see lay) */
@@ -3173,7 +3194,7 @@ ax__draw3d_impl(ax__args_in, _ax_reuse_view_id) := block(
         _ax_inner:   _ax_split[1],
         _ax_ostyle:  ax__animate_style(_ax_split[2], _ax_inner),
         _ax_p_lo:    float(_ax_anim_lo),
-        _ax_raw0:    ax__build_trace_3d(subst(_ax_p_lo, _ax_anim_param, _ax_inner), _ax_ostyle),
+        _ax_raw0:    ax__build_at_param('ax__build_trace_3d, _ax_inner, _ax_anim_param, _ax_p_lo, _ax_ostyle),
         _ax_traces0: if listp(_ax_raw0) then _ax_raw0 else [_ax_raw0],
         _ax_start_idx: length(_ax_traces),
         _ax_count:     length(_ax_traces0),
