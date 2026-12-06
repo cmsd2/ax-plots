@@ -86,6 +86,36 @@ ax__style_get(ax__apply_option(ax__default_style(), some_new_key = 1), some_new_
 ax__style_get(ax__apply_option(ax__default_style(), colorscale = "Viridis"), colorscale);
 "Viridis";
 
+/* --- ax_plot2d options ------------------------------------------------------ */
+
+/* the trace JSON of an ax_plot2d call, built as ax_plot2d builds it but
+   without writing a file */
+(ax__t_plot2d_traces(args) := block([ax_draw2d: lambda([[a]],
+     block([st: ax__default_style(), out: []],
+       for it in a do
+         if ax__is_trace_option(it) then st: ax__apply_option(st, it)
+         else if ax__is_draw_object(it) then out: endcons(ax__build_trace_2d(it, st), out),
+       out))],
+   apply(ax_plot2d, args)),
+ true);
+true;
+
+/* options after the last pair apply to every pair, as in plot2d, so the
+   documented ax_plot2d(x^2, [x, -3, 3], title="Parabola", color="red")
+   draws a red curve */
+block([t: ax__t_plot2d_traces([x, [x, 0, 1], 'nticks = 3, 'color = "red", 'title = "T"])],
+  [length(t), numberp(ssearch("\"y\":[0.0,0.5,1.0]", t[1])), numberp(ssearch("\"color\":\"red\"", t[1]))]);
+[1, true, true];
+
+/* options between pairs still apply only to the pairs after them, and
+   trailing options reach every pair, data pairs included */
+block([t: ax__t_plot2d_traces([x, [x, 0, 1], 'color = "red", 2*x, [x, 0, 1], [1, 2], [3, 4], 'nticks = 3])],
+  [length(t),
+   numberp(ssearch("\"y\":[0.0,0.5,1.0]", t[1])), numberp(ssearch("red", t[1])),
+   numberp(ssearch("\"y\":[0.0,1.0,2.0]", t[2])), numberp(ssearch("red", t[2])),
+   numberp(ssearch("red", t[3]))]);
+[3, true, false, true, true, true];
+
 /* --- per-object options ------------------------------------------------- */
 
 ax__split_object_options(lines([1, 2], [3, 4], color = "red", dash = "dot"), ax__default_style())[1];
