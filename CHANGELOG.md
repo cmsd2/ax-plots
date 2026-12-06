@@ -7,6 +7,8 @@ compatibility).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-06
+
 ### Changed
 
 - **`explicit` samples evenly in log(x) on a log x axis**: with
@@ -71,8 +73,8 @@ compatibility).
   (`sqrt(x - k)` came out 0 where a static plot has a gap) and failed with
   a Lisp type error when a sample hit a pole or `log(0)`.  With numerics
   0.2.1 and earlier, the animation now samples each frame as a static plot
-  does when any sample has no real value; later numerics write NaN for
-  such a sample, and the fast path writes it as null.
+  does when any sample has no real value; numerics 0.2.2 and later write
+  NaN for such a sample, and the fast path writes it as null.
 
 ## [0.3.1] - 2026-12-04
 
@@ -231,7 +233,8 @@ The first version, unchanged in number while these were added:
 - Reactive views: plots containing `reactive` signals carry `_reactive`
   metadata, so a host can show widgets and redraw the plot.
 
-[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/cmsd2/ax-plots/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/cmsd2/ax-plots/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/cmsd2/ax-plots/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/cmsd2/ax-plots/compare/v0.2.0...v0.2.1
