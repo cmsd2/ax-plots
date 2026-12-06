@@ -9,6 +9,12 @@ compatibility).
 
 ### Fixed
 
+- **`ax_plot2d` options after the curves apply to them**: a style option
+  applied only to the pairs after it, so `ax_plot2d(x^2, [x, -3, 3],
+  color="red")`, the documented example, drew a curve in the default colour,
+  and a trailing `nticks=` did nothing.  Options after the last pair now
+  apply to every pair, as in `plot2d`; options between pairs still apply to
+  the pairs after them.
 - **`showscale` works on heatmaps**: `showscale=false` and `showscale=true`
   never reached an `ax_heatmap` trace (a test that could not pass hid the
   first and nothing handled the second), so a heatmap always showed

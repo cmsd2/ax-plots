@@ -50,7 +50,10 @@ ax_plot2d(x^2, [x, -3, 3], title="Parabola", color="red")$
 
 #### Style Options
 
-Style options apply to subsequent traces until overridden:
+Style options apply to the expressions and data after them, until
+overridden.  Options after the last expression or data pair apply to every
+one, as in `plot2d`, so `ax_plot2d(x^2, [x, -3, 3], color="red")` draws a
+red curve:
 
 | Option | Default | Description |
 |--------|---------|-------------|

@@ -3204,9 +3204,12 @@ ax__is_data(x) :=
      ax_plot2d(sin(x), [x, -%pi, %pi])
      ax_plot2d([sin(x), cos(x)], [x, -3, 3])
      ax_plot2d(ys, xs)
-     ax_plot2d(sin(x), [x, -3, 3], ys, xs, title="Mixed") */
+     ax_plot2d(sin(x), [x, -3, 3], ys, xs, title="Mixed")
+   Style options apply to the pairs after them, as in ax_draw2d, except
+   that options after the last pair apply to every pair, as in plot2d:
+   ax_plot2d(x^2, [x, -3, 3], color="red") draws a red curve. */
 ax_plot2d([ax__args]) := block(
-  [_ax_draw_args, _ax_i, _ax_y_arg, _ax_x_arg],
+  [_ax_draw_args, _ax_i, _ax_y_arg, _ax_x_arg, _ax_n_head: 0, _ax_tail],
   if length(ax__args) < 1 then
     error("ax_plot2d requires at least one argument"),
   _ax_draw_args: [],
@@ -3241,9 +3244,15 @@ ax_plot2d([ax__args]) := block(
         else
           _ax_draw_args: endcons(funmake('lines, [_ax_x_arg, _ax_y_arg]), _ax_draw_args)
       ) else
-        error("ax_plot2d: expected a range [var,lo,hi] or data after", _ax_y_arg)
+        error("ax_plot2d: expected a range [var,lo,hi] or data after", _ax_y_arg),
+      _ax_n_head: length(_ax_draw_args)
     )
   ),
+  /* move the trailing style options in front of every pair */
+  _ax_tail: rest(_ax_draw_args, _ax_n_head),
+  _ax_draw_args: append(sublist(_ax_tail, ax__is_trace_option),
+                        firstn(_ax_draw_args, _ax_n_head),
+                        sublist(_ax_tail, lambda([_ax_o], not ax__is_trace_option(_ax_o)))),
   apply(ax_draw2d, _ax_draw_args)
 )$
 
