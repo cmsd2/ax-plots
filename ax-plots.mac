@@ -1657,8 +1657,11 @@ ax__trace_heatmap_2d(_ax_obj, _ax_style) := block(
     error("ax_heatmap: expected 1, 3, or 7 arguments"),
   if _ax_cs # false then
     _ax_parts: endcons(sconcat("\"colorscale\":", ax__json_string(_ax_cs)), _ax_parts),
-  if _ax_ss # false and _ax_ss = false then
+  if _ax_ss = true then
+    _ax_parts: endcons("\"showscale\":true", _ax_parts)
+  else if _ax_ss = false then
     _ax_parts: endcons("\"showscale\":false", _ax_parts),
+  /* ss = 'auto → omit, use Plotly default */
   _ax_parts: append(_ax_parts, ax__build_trace_style(_ax_style, "heatmap")),
   sconcat("{", simplode(_ax_parts, ","), "}"))$
 

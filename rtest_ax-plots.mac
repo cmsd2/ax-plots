@@ -347,6 +347,17 @@ numberp(ssearch("\"z\":[[0.0,1.0],[10.0,11.0]]",
                      ax__apply_option(ax__default_style(), nticks = 2))));
 true;
 
+/* --- colour bars ---------------------------------------------------------- */
+
+/* showscale=true / false reach a heatmap's trace, as they do a contour's;
+   the default leaves the choice to Plotly */
+map(lambda([ss],
+      block([j: ax__build_trace_2d(ax_heatmap(matrix([1, 2], [3, 4])),
+                                   ax__apply_option(ax__default_style(), 'showscale = ss))],
+        [numberp(ssearch("\"showscale\":true", j)), numberp(ssearch("\"showscale\":false", j))])),
+    [true, false, 'auto]);
+[[true, false], [false, true], [false, false]];
+
 /* --- arrowheads on curves ---------------------------------------------- */
 
 /* no heads: plain lines, no marker */
