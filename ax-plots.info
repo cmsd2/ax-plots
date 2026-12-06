@@ -1060,7 +1060,8 @@ Grid sizes are limited to keep the plots responsive; a value above the
 limit falls back to the default.  ‘nticks’ is at most 200 for surfaces
 (default 50) and at most 50 for ‘implicit’ (default 20); ‘ngrid’ is at
 most 15 for ‘ax_vector_field3d’ (default 8, so 512 cones).
-‘normalize=true’ draws all cones the same size.
+‘normalize=true’ draws all cones the same size.  A grid point where any
+component of the field has no value gets a zero vector.
 
 As in ‘ax_draw2d’, arguments may be lists of objects, and ‘group(obj,
 ..., opt=val, ...)’ applies options to the objects in it only.
@@ -1216,7 +1217,16 @@ for all frames at once by ‘numerics’' ‘compile_grid’, which is several
 times faster for long animations.  This needs a ‘numerics’ with
 ‘compile_grid’ (published to the mxpm index on 2026-10-19).  An
 ‘explicit’ whose expression contains an ‘if’ is sampled frame by frame
-instead, since ‘compile_grid’ doesn't decide the ‘if’.
+instead, since ‘compile_grid’ doesn't decide the ‘if’, and so is one on
+a plot with ‘logx=true’, whose samples are spaced evenly in log(x).
+Where the curve has no value (a pole, ‘log(0)’, a complex number) the
+frame has a gap, as a static plot does: numerics 0.2.2 and later mark
+those samples for the fast path, and with earlier numerics the animation
+is sampled frame by frame.
+
+A parameter value at which the expression has no value for any x, such
+as ‘k = 0’ in ‘log(k) + x’ or ‘sin(k*x)/k’, gives a frame that is all
+gaps; the rest of the animation plays as usual.
 
 
 File: ax-plots.info,  Node: Playback options,  Prev: What can be animated,  Up: Examples 5
@@ -1892,6 +1902,10 @@ Option          Default   Description
 ‘name’          auto      Legend entry
 ‘opacity’       1.0       Trace opacity
 
+A grid point where either component has no value (a pole, ‘log(0)’, a
+complex number) gets no arrow.  Arrows point along the field whichever
+way round the ranges are given.
+
 See also: ‘ax_draw2d’, ‘ax_streamline’
 
 
@@ -1901,6 +1915,12 @@ File: ax-plots.info,  Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo y
      Streamline / phase portrait curves for a 2D ODE system dx/dt =
      Fx(x,y), dy/dt = Fy(x,y).  Use inside ‘ax_draw2d’.  Integrates
      trajectories from initial points using RK4.
+
+     Each streamline runs from its starting point both forward and
+     backward in time, for ‘tf - t0’ each way (the field doesn't depend
+     on t, so only the length of ‘t_range’ matters).  It stops where it
+     leaves the plotted ranges or reaches a point where the field has no
+     value, such as a pole.
 
      Combine with ‘ax_vector_field’ for a full phase portrait:
 
@@ -1938,15 +1958,19 @@ File: ax-plots.info,  Node: Relevant Options 10,  Prev: Examples 16,  Up: Exampl
 1.7.1.5 Relevant Options
 ........................
 
-Option             Default   Description
----------------------------------------------------------------
-‘initial_points’   auto      List of [x0,y0] starting points
-‘t_range’          [0, 10]   Integration time span [t0, tf]
-‘dt’               0.05      RK4 step size
-‘color’            auto      Curve color
-‘line_width’       1.5       Curve thickness
-‘name’             auto      Legend entry
-‘opacity’          1.0       Trace opacity
+Option              Default                Description
+---------------------------------------------------------------------------
+‘initial_points’    auto                   List of [x0,y0] starting
+                                           points
+‘t_range’           [0, 10]                Integration time span [t0,
+                                           tf]: each streamline runs ‘tf
+                                           - t0’ forward and the same
+                                           backward
+‘dt’                0.05                   RK4 step size
+‘color’             auto                   Curve color
+‘line_width’        1.5                    Curve thickness
+‘name’              auto                   Legend entry
+‘opacity’           1.0                    Trace opacity
 
 See also: ‘ax_draw2d’, ‘ax_vector_field’
 
@@ -2147,55 +2171,55 @@ Node: 3D Plotting40568
 Node: Function ax_draw3d [args]40761
 Node: Supported Draw Objects41135
 Node: Examples 443373
-Node: Style Options 445145
-Node: Layout Options 445856
-Node: Animation and Interaction48177
-Node: Function animate object [param lo hi] / animate object [param lo hi n]48469
-Node: Examples 549408
-Node: What can be animated50206
-Node: Playback options51724
-Node: Reactive plots52863
-Node: Examples 654392
-Node: How it works55704
-Node: Statistical Charts56488
-Node: Function ax_bar categories values57006
-Node: Examples 757795
-Node: Relevant Options59064
-Node: Layout Options 559487
-Node: Function ax_histogram data59991
-Node: Examples 860512
-Node: Relevant Options 261171
-Node: Layout Options 661567
-Node: Function ax_heatmap z_matrix62071
-Node: Examples 962757
-Node: Relevant Options 363269
-Node: Function ax_box data / ax_box data category64077
-Node: Examples 1064665
-Node: Relevant Options 465084
-Node: Function ax_violin data / ax_violin data category65983
-Node: Examples 1166594
-Node: Relevant Options 566949
-Node: Function ax_pie values / ax_pie values labels67650
-Node: Examples 1268206
-Node: Relevant Options 668505
-Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors69108
-Node: Examples 1369727
-Node: Relevant Options 770147
-Node: Field Plots70644
-Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi70970
-Node: Examples 1471552
-Node: Relevant Options 872102
-Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi72923
-Node: Examples 1573509
-Node: Relevant Options 974188
-Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi74825
-Node: Examples 1675611
-Node: Relevant Options 1076047
-Node: Graphs76706
-Node: Function ax_graph positions edges76858
-Node: Examples 1779097
-Node: Relevant Options 1180110
-Node: Function and variable index81387
+Node: Style Options 445225
+Node: Layout Options 445936
+Node: Animation and Interaction48257
+Node: Function animate object [param lo hi] / animate object [param lo hi n]48549
+Node: Examples 549488
+Node: What can be animated50286
+Node: Playback options52339
+Node: Reactive plots53478
+Node: Examples 655007
+Node: How it works56319
+Node: Statistical Charts57103
+Node: Function ax_bar categories values57621
+Node: Examples 758410
+Node: Relevant Options59679
+Node: Layout Options 560102
+Node: Function ax_histogram data60606
+Node: Examples 861127
+Node: Relevant Options 261786
+Node: Layout Options 662182
+Node: Function ax_heatmap z_matrix62686
+Node: Examples 963372
+Node: Relevant Options 363884
+Node: Function ax_box data / ax_box data category64692
+Node: Examples 1065280
+Node: Relevant Options 465699
+Node: Function ax_violin data / ax_violin data category66598
+Node: Examples 1167209
+Node: Relevant Options 567564
+Node: Function ax_pie values / ax_pie values labels68265
+Node: Examples 1268821
+Node: Relevant Options 669120
+Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors69723
+Node: Examples 1370342
+Node: Relevant Options 770762
+Node: Field Plots71259
+Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi71585
+Node: Examples 1472167
+Node: Relevant Options 872717
+Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi73538
+Node: Examples 1574124
+Node: Relevant Options 974803
+Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi75618
+Node: Examples 1676725
+Node: Relevant Options 1077161
+Node: Graphs78182
+Node: Function ax_graph positions edges78334
+Node: Examples 1780573
+Node: Relevant Options 1181586
+Node: Function and variable index82863
 
 End Tag Table
 
