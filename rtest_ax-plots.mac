@@ -21,6 +21,27 @@ ax__json_string("hello");
 listp(ax__default_style());
 true;
 
+/* --- numbers keep full precision ---------------------------------------- */
+
+/* the path a plot prints, read back as the JSON it names (bind linel high
+   around the plot, or a long path wraps) */
+(ax__t_json(s) := block(
+   [p: strim(sconcat(" ", ascii(10)), get_output_stream_string(s)), f, l],
+   f: openr(p), l: readline(f), close(f), l),
+ true);
+true;
+
+/* a user's fpprintprec doesn't shorten the numbers a plot writes */
+block([fpprintprec: 4, linel: 10000, s2: make_string_output_stream(), s3: make_string_output_stream(),
+       sp: make_string_output_stream()],
+  with_stdout(s2, ax_draw2d(nticks = 2, explicit(x, x, 0, 1/3))),
+  with_stdout(s3, ax_draw3d(nticks = 2, explicit(x, x, 0, 1/3, y, 0, 1))),
+  with_stdout(sp, ax_polar(1, [t, 0, 1/3], nticks = 2)),
+  [numberp(ssearch("\"x\":[0.0,0.3333333333333333]", ax__t_json(s2))),
+   numberp(ssearch("\"x\":[0.0,0.3333333333333333]", ax__t_json(s3))),
+   numberp(ssearch("\"theta\":[0.0,19.098593171027442]", ax__t_json(sp)))]);
+[true, true, true];
+
 /* --- numeric coercion --------------------------------------------------- */
 
 /* numeric constants are floated instead of becoming null */

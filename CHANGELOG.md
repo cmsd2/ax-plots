@@ -9,6 +9,11 @@ compatibility).
 
 ### Fixed
 
+- **Plots keep every digit whatever `fpprintprec` is**: numbers went into
+  the figure through `string()`, which prints `fpprintprec` digits, so with
+  `fpprintprec: 4` set in a notebook every sample, grid point and range was
+  cut to 4 digits.  `ax_draw2d`, `ax_draw3d` and `ax_polar` now bind
+  `fpprintprec` to 0 while they build a figure.
 - **Animations match the static plot where the curve has gaps**: with
   numerics loaded, an animated `explicit` is sampled for every frame at
   once by `compile_grid`, which took the real part of a complex value
