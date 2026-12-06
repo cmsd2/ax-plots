@@ -410,7 +410,7 @@ Options use Plotly-native naming and apply to subsequent objects until overridde
 | `xzeroline` / `yzeroline` | Show / hide the zero line |
 | `layout_raw` | JSON object string appended to the Plotly layout (see Raw Plotly) |
 | `bar_mode` | Bar/histogram grouping: `"group"`, `"stack"`, `"overlay"` |
-| `logx` / `logy` | Log-scale axes (`true`/`false`) |
+| `logx` / `logy` | Log-scale axes (`true`/`false`).  With `logx=true`, `explicit` over a positive range samples evenly in log(x), as `plot2d` does |
 | `plot_bgcolor` | Plot-area background color (default `"white"`) |
 | `paper_bgcolor` | Outer figure background color (default `"white"`) |
 | `theme` | `"light"` (default) or `"dark"`: background, grid, axis and text colours (see Diagrams) |

@@ -7,6 +7,14 @@ compatibility).
 
 ## [Unreleased]
 
+### Changed
+
+- **`explicit` samples evenly in log(x) on a log x axis**: with
+  `logx=true` and a positive range, the samples are spaced evenly in
+  log(x), as `plot2d` spaces them.  They used to be even in x, so on a
+  range like 0.01 to 100 the first decade got a single segment.  Ranges
+  that reach 0 or below keep even steps in x.
+
 ### Fixed
 
 - **Plots print only the figure's path**: each sample with no value
