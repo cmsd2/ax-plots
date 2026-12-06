@@ -9,6 +9,16 @@ compatibility).
 
 ### Fixed
 
+- **Vector fields leave out points where the field is undefined**: a
+  component with no value (a pole) was taken as 0, so `ax_vector_field(1,
+  1/x, ...)` drew arrows along x at `x = 0`.  A complex component could
+  still give a real length, and then the arrow had null coordinates and
+  head angles, which Plotly rejects.  Those points now get no arrow, and in
+  `ax_vector_field3d` all three components are 0 there (a complex one was
+  written as null).
+- **Vector field arrows point along the field when a range is reversed**:
+  with `x` running from 1 to -1 the cell size came out negative and every
+  arrow pointed backwards.
 - **A branch an `if` doesn't take can't make a gap**: a sample put its
   value into the whole expression, which simplified every branch, so
   `explicit(if x <= 0 then 0 else log(x), x, -1, 1)` had a gap at `x = 0`

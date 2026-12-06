@@ -307,6 +307,46 @@ false;
 numberp(ssearch("\"text\":\"0.123\"", first(first(args(ax__build_trace_2d(label([0.123456, 0, 0]), ax__default_style()))))));
 true;
 
+/* --- vector fields -------------------------------------------------------- */
+
+/* how many times NEEDLE occurs in a string, and the "x" array of a trace */
+(ax__t_count(needle, s) := block([n: 0, k: 1],
+   while (k: ssearch(needle, s, k)) # false do (n: n + 1, k: k + 1), n),
+ ax__t_xs(s) := substring(s, ssearch("\"x\":[", s) + 4, ssearch("],\"y\"", s) + 1),
+ true);
+true;
+
+/* no arrow where a component has no value: on the 3x3 grid over
+   x = -1, 0, 1 the field (1, 1/x) is undefined at x = 0, where the arrows
+   used to point along x as if Fy were 0.  Each arrow ends in a null. */
+block([t: ax__build_trace_2d(ax_vector_field(1, 1/x, x, -1, 1, y, 0, 1),
+                             ax__apply_option(ax__default_style(), 'ngrid = 3))],
+  [ax__t_count("null", ax__t_xs(t[1])), ssearch("[0.0,", ax__t_xs(t[1])), ssearch(",0.0,", ax__t_xs(t[1]))]);
+[6, false, false];
+
+/* nor where a component is complex: sqrt(y) at y = -1 gave an arrow
+   with null tips and head angles (fx^2 + fy^2 = 3 is real), which Plotly
+   rejects */
+block([t: ax__build_trace_2d(ax_vector_field(2, sqrt(y), x, 0, 1, y, -1, 1),
+                             ax__apply_option(ax__default_style(), 'ngrid = 3))],
+  [ax__t_count("null", ax__t_xs(t[1])), ssearch("null", t[2])]);
+[6, false];
+
+/* arrows point along the field when a range runs from high to low */
+numberp(ssearch("\"x\":[1.0,1.8,null,1.0,1.8,null,-1.0,-0.19999999999999996,null",
+  first(ax__build_trace_2d(ax_vector_field(1, 0, x, 1, -1, y, 0, 1),
+                           ax__apply_option(ax__default_style(), 'ngrid = 2)))));
+true;
+
+/* a 3D field with an undefined component is 0 in all three there: sqrt(z)
+   is complex at z = -1 */
+block([j: ax__build_trace_3d(ax_vector_field3d(1, x, sqrt(z), x, -1, 1, y, 0, 1, z, -1, 1),
+                             ax__apply_option(ax__default_style(), 'ngrid = 2))],
+  [numberp(ssearch("\"u\":[0.0,1.0,0.0,1.0,0.0,1.0,0.0,1.0]", j)),
+   numberp(ssearch("\"v\":[0.0,-1.0,0.0,-1.0,0.0,1.0,0.0,1.0]", j)),
+   ssearch("null", j)]);
+[true, true, false];
+
 /* --- legendgroup -------------------------------------------------------- */
 
 numberp(ssearch("\"legendgroup\":\"g1\"", ax__build_trace_2d(lines([1, 2], [3, 4], legendgroup = "g1"), ax__default_style())));
