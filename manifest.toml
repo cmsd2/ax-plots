@@ -1,6 +1,6 @@
 [package]
 name = "ax-plots"
-version = "0.3.2"
+version = "0.3.3"
 description = "Interactive Plotly.js plotting for Maxima via Aximar"
 license = "MIT"
 entry = "ax-plots.mac"
