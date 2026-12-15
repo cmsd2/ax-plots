@@ -288,6 +288,34 @@ a slider for `m`, which `distrib` returns as an `if`.  At each point the plot
 takes the branch Maxima's `if` would take; only the conditions are
 evaluated.  Where Maxima can't decide the `if`, the plot has a gap.
 
+#### Implicit Curves
+
+`implicit(eqn, x, xlo, xhi, y, ylo, yhi)` draws the curve where `eqn` holds
+as a line, styled like `explicit` (`color`, `line_width`, `dash`, `name`).
+It samples `lhs - rhs` on an `nticks` by `nticks` grid (100 by default, at
+most 200), splits each grid cell the curve passes through into 4 by 4
+smaller cells, and finds each point of the curve by bisection on the
+expression, so the curve follows turns tighter than a grid cell.
+
+A pole is no part of the curve: `implicit(y = tan(x), ...)` has no line down
+`x = %pi/2`, and a jump such as `floor(x)` gets no riser.  When the expression
+is a rational function of `x` and `y` that divides by one of them, the curve
+is traced through its numerator, which has no pole.  So
+`implicit(x*(y - 1)/(x - 1) + y = 2, ...)` runs on through `(1, 1)`, where
+the left side is 0/0.  An expression with no real value at a point (a
+complex number, `log` of a negative number) leaves a gap there, so a
+complex-valued equation draws nothing: plot its real and imaginary parts as
+two curves instead.
+
+Where a branch runs up a pole of an expression that isn't rational (`tan`),
+closer to it than about a quarter of a grid cell, the line stops.  A larger
+`nticks` follows it further.
+
+```maxima
+ax_draw2d(implicit(x*(y - 0.1)/(x - 0.1) + y^2 = 1, x, -2, 2, y, -2, 2),
+          aspect_ratio = true)$
+```
+
 #### Per-object Options
 
 Style options can be given as trailing arguments inside an object.  They apply
@@ -374,7 +402,7 @@ Options use Plotly-native naming and apply to subsequent objects until overridde
 | `ncontours` | auto | Number of contour levels (ax_contour) |
 | `nbins` | auto | Number of bins (ax_histogram) |
 | `bar_width` | auto | Bar width fraction (ax_bar) |
-| `nticks` | 500 | Sampling resolution |
+| `nticks` | 500 | Sampling resolution (`implicit`: grid size, 100 by default, at most 200) |
 | `ngrid` | 20 | Vector field grid resolution (ngrid x ngrid) |
 | `arrow_scale` | 1.0 | Arrow length multiplier (ax_vector_field) |
 | `normalize` | false | Equal-length arrows, direction only (ax_vector_field) |
