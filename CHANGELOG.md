@@ -7,6 +7,31 @@ compatibility).
 
 ## [Unreleased]
 
+### Changed
+
+- **`implicit` draws a line trace**: a 2D `implicit` curve is now a
+  `scatter` line through points on the curve, where it was a Plotly
+  `contour` trace at level 0.  It takes `line_width` and `dash` like
+  `explicit`, gets a colour from the colour cycle unless `color` is set,
+  and shows in the legend with the other traces.
+
+### Fixed
+
+- **Implicit curves are smooth near poles and tight turns**: Plotly found
+  the curve from the 100 by 100 grid alone, placing each point where a
+  straight line between two samples crosses zero, then smoothing the result
+  with a spline.  Near a pole the expression is far from a straight line,
+  so `x*(y - 0.1)/(x - 0.1) + y^2 = 1` came out with kinks and loops near
+  the origin, a turn tighter than a grid cell was cut off, and the sign
+  change across the pole was drawn as a line down `x = 0.1` (and down every
+  pole of `tan(x) = y`).  ax-plots now traces the curve itself: it splits
+  the cells the curve passes through, finds each point by bisection on the
+  expression, leaves out poles and jumps, and traces a rational expression
+  through its numerator.  On 40 random curves `x*(y - a)/(x - b) + c*y = d`
+  the old trace put a third of its points off the curve, up to 64 grid
+  cells away; the new one lies on it to within the 1000 by 1000 reference
+  grid it was checked against.
+
 ## [0.3.3] - 2026-12-06
 
 ### Fixed
