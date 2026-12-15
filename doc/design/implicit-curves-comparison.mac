@@ -1,0 +1,34 @@
+/* Render the curves of implicit-curves-comparison.png with Maxima's own
+   plotters: draw2d (what wxMaxima's wxdraw2d shows) and plot2d (what
+   wxplot2d and wximplicit_plot show).  Writes draw2d-NAME.png and
+   plot2d-NAME.png, 600 x 600, into OUTDIR.  The ax-plots panels are
+   ax_draw2d(implicit(...)) on the same ranges, with the axes fixed to them.
+
+   batch("implicit-curves-comparison.mac")$ then
+   implicit_comparison("/some/dir/")$ */
+
+load(draw)$
+
+implicit_comparison_cases: [
+  ["rational", x*(y - 0.1)/(x - 0.1) + y^2 = 1, -2, 2, -2, 2],
+  ["sin-pole", x*(y - 0.1)/(sin(x) - 0.1) + y^2 = 1, -2, 2, -2, 2],
+  ["tan", tan(x) = y, -4, 4, -3, 3],
+  ["floor", floor(x) = y - 0.5, -2, 1.99, -3, 3],
+  ["sinc", sin(x)/x = y, -6, 6, -2, 2],
+  ["near-circles",
+   ((x - 0.70923)^2 + (y - 0.70923)^2 - 1)*((x + 0.70923)^2 + (y + 0.70923)^2 - 1) = 0,
+   -2.5, 2.513, -2.5, 2.507],
+  ["parabola-tip", x = 0.005 + 1000*y^2, -1, 1, -1, 1],
+  ["tight-turn", x*y = 1e-4, -1, 1, -1, 1]]$
+
+implicit_comparison(outdir) :=
+  for c in implicit_comparison_cases do (
+    draw2d(terminal = pngcairo, dimensions = [600, 600],
+           file_name = concat(outdir, "draw2d-", c[1]),
+           title = concat(c[1], ":  ", string(c[2])),
+           line_width = 1.5, color = blue,
+           implicit(c[2], x, c[3], c[4], y, c[5], c[6])),
+    plot2d(c[2], [x, c[3], c[4]], [y, c[5], c[6]], [color, blue], [legend, false],
+           [title, concat("plot2d  ", c[1], ":  ", string(c[2]))],
+           [gnuplot_term, "pngcairo size 600,600"],
+           [gnuplot_out_file, concat(outdir, "plot2d-", c[1], ".png")]))$
