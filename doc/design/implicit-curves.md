@@ -299,6 +299,40 @@ it off changed no rtest, no probe and no soak-test case.
 - **Complex values** count as no value, so a complex-valued expression draws
   nothing.
 
+## How Maxima's own plotters compare
+
+Maxima has two implicit-curve plotters of its own, and wxMaxima has none:
+its `wxdraw2d` passes everything to `draw` with a PNG or SVG terminal, and
+`wxplot2d` and `wximplicit_plot` pass everything to `plot2d`
+(`implicit_plot` is now an alias for `plot2d`). The sheet below draws eight
+of the curves above with each, on the same ranges. In each triple, `draw2d`
+is on the left, `plot2d` in the middle and ax-plots on the right.
+[implicit-curves-comparison.mac](implicit-curves-comparison.mac) renders
+the two Maxima panels.
+
+![draw2d, plot2d and ax-plots on eight implicit curves](implicit-curves-comparison.png)
+
+- **`draw`** (`implicit` in `share/draw/gnuplot.lisp`, from the old
+  `implicit_plot.lisp`) samples a 50 × 50 grid (`ip_grid`), samples each
+  cell where the sign changes again on a 5 × 5 grid (`ip_grid_in`), and
+  places points by linear interpolation. That is the simple loop with a
+  finer inner grid. It draws lines down the poles of `tan`, of
+  `x*(y - 0.1)/(x - 0.1)` and of `sin(x)/x` at x = 0, and risers on
+  `floor`. It also leaves a gap at the 0/0 point, merges the two near
+  circles, and its lines stair-step.
+- **`plot2d`** (`draw2d-implicit` in `src/plot.lisp`, by Jaime Villate,
+  2021) samples a 47 × 47 grid, splits each cell into triangles, and
+  refines each crossing with two rounds of bisection and a secant step, so
+  its lines are smooth. It rejects a crossing when f at the refined point
+  is far from the line between the end values (the ratio must stay under
+  1.5). That is a pole test like the endpoint test removed above. It
+  handles `tan` cleanly, and `sin(x)/x` because its grid misses x = 0. It
+  stops each branch of the rational curves well short of the pole and
+  loses the branch through the 0/0 point. It also draws `floor`'s risers,
+  merges the near circles, and cuts the parabola tip off at x ≈ 0.45.
+- **ax-plots** draws all eight correctly except for the gap left by the
+  known limit on the `sin` pole curve.
+
 ## Follow-up work
 
 None of this is started. Each item says which limit above it would lift.
@@ -344,10 +378,10 @@ None of this is started. Each item says which limit above it would lift.
 - **More soak-test families.** Add the probes this review found faults with
   (`sin(x)/x`, the parabola tip, two near circles in both orientations) to
   `numerics-soak/soak_axplots.py`, so a regression shows up there too.
-- **Maxima's own `draw` package.** `implicit` in `draw` uses linear
-  interpolation on a two-level grid (`ip_grid`, `ip_grid_in`), so it should
-  have the faults described at the top of this doc. It could reuse this
-  tracer. Check that first.
+- **Maxima's own plotters.** `draw` and `plot2d` both have faults this
+  tracer fixes (see the comparison above), and wxMaxima users get them
+  through `wxdraw2d` and `wxplot2d`. Either could reuse the tracer: it
+  needs only a way to evaluate f at a point, which both already have.
 
 ## Cost
 
