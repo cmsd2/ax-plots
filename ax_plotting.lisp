@@ -119,11 +119,17 @@
 ;;;   itself, so it lies on the curve whatever shape f has between samples;
 ;;; - a crossing where |f| grows as the bisection closes in is a pole or a
 ;;;   jump, not a zero, and is left out;
-;;; - a small cell with both kinds of crossing (the curve runs into a pole,
-;;;   or through a point like 0/0 where f has no value) is split in four,
-;;;   up to DEPTH times, so the gap the curve has there is at most a
-;;;   2^-DEPTH part of a small cell;
+;;; - a small cell with a corner where f has no value, and other corners
+;;;   that change sign (the curve runs up to a point or line where f is
+;;;   undefined, as x = 0 for sin(x)/x), is split in four, up to DEPTH
+;;;   times, so the gap the curve has there is at most a 2^-DEPTH part of a
+;;;   small cell;
+;;; - where all four sides of a small cell change sign, the sign of f at
+;;;   its centre says which way the curve's two pieces run through it;
 ;;; - the pieces are joined into polylines.
+;;;
+;;; doc/design/implicit-curves.md says why each of these is needed, with
+;;; the case that goes wrong without it.
 ;;;
 ;;; XS, YS: the grid's x and y values.  ZROWS: rows over y, columns over x,
 ;;; each a float or false where f has no value.  FEXPR, XVAR, YVAR, CONV:
@@ -230,13 +236,11 @@
                               ;; near a zero |f| at the bracket's ends keeps
                               ;; shrinking with the bracket: by 2^-4 over the
                               ;; last four halvings where f has a slope,
-                              ;; 2^-4/3 for a root like x^(1/3).  Near a
-                              ;; pole it grows, and across a jump it settles
-                              ;; at the size of the jump.
-                              (let ((end (+ (abs flo) (abs fhi))))
-                                (when (or (> end (* 0.6d0 half))
-                                          (> end (* 0.5d0 (+ (abs fa) (abs fb)))))
-                                  (return-from refine nil)))
+                              ;; 2^-4/5 = 0.57 for a root like x^(1/5).
+                              ;; Near a pole it grows, and across a jump it
+                              ;; settles at the size of the jump.
+                              (when (> (+ (abs flo) (abs fhi)) (* 0.6d0 half))
+                                (return-from refine nil))
                               (let* ((d (- flo fhi))
                                      (tt (if (zerop d) lo
                                              (+ lo (* (- hi lo) (/ flo d))))))
@@ -250,27 +254,37 @@
              (march (i j len depth)
                ;; the cell of side LEN lattice steps with lower-left corner
                ;; at lattice point (I, J)
-               (let ((v00 (value i j)) (v10 (value (+ i len) j))
-                     (v01 (value i (+ j len))) (v11 (value (+ i len) (+ j len))))
+               (let* ((v00 (value i j)) (v10 (value (+ i len) j))
+                      (v01 (value i (+ j len))) (v11 (value (+ i len) (+ j len)))
+                      (vals (remove nil (list v00 v10 v01 v11))))
+                 ;; f has no value at a corner, as on the line x = 0 for
+                 ;; sin(x)/x: if the curve comes in (the other corners
+                 ;; change sign), split the cell so it is followed that close
+                 (when (and (< 1 (length vals) 4) (< depth +ax-implicit-depth+)
+                            (notevery (lambda (v) (eq (pos v) (pos (first vals)))) vals))
+                   (let ((h (floor len 2)))
+                     (dolist (d '((0 . 0) (1 . 0) (0 . 1) (1 . 1)))
+                       (march (+ i (* h (car d))) (+ j (* h (cdr d))) h (1+ depth))))
+                   (return-from march nil))
                  (when (and v00 v10 v01 v11)
                    (let* ((bottom (list i j (+ i len) j))
                           (right (list (+ i len) j (+ i len) (+ j len)))
                           (top (list i (+ j len) (+ i len) (+ j len)))
                           (left (list i j i (+ j len)))
-                          (sides (remove-if-not #'changes (list bottom right top left)))
-                          (found (count-if #'crossing sides)))
-                     (if (and (< 0 found (length sides)) (< depth +ax-implicit-depth+))
-                         (let ((h (floor len 2)))
-                           (dolist (d '((0 . 0) (1 . 0) (0 . 1) (1 . 1)))
-                             (march (+ i (* h (car d))) (+ j (* h (cdr d))) h (1+ depth))))
-                         (case (length sides)
-                           (2 (add-segment (first sides) (second sides)))
-                           (4
-                            ;; a saddle: the sign at the centre says which
-                            ;; corners the two pieces cut off
-                            (if (eq (pos (* 0.25d0 (+ v00 v10 v01 v11))) (pos v00))
-                                (progn (add-segment bottom right) (add-segment left top))
-                                (progn (add-segment bottom left) (add-segment right top))))))))))
+                          (sides (remove-if-not #'changes (list bottom right top left))))
+                     (case (length sides)
+                       (2 (add-segment (first sides) (second sides)))
+                       (4
+                        ;; a saddle: the sign of f at the centre says which
+                        ;; corners the two pieces cut off.  The mean of the
+                        ;; corners guesses wrong where two curves pass
+                        ;; closer than a small cell.
+                        (if (eq (pos (or (f-at (* 0.5d0 (+ (lx i) (lx (+ i len))))
+                                               (* 0.5d0 (+ (ly j) (ly (+ j len)))))
+                                         (* 0.25d0 (+ v00 v10 v01 v11))))
+                                (pos v00))
+                            (progn (add-segment bottom right) (add-segment left top))
+                            (progn (add-segment bottom left) (add-segment right top)))))))))
              (mark (ci cj)
                (when (and (<= 0 ci (- nx 2)) (<= 0 cj (- ny 2))
                           (zerop (aref marked ci cj)))
@@ -310,7 +324,9 @@
   "Join SEGMENTS, pairs of side keys, into polylines through the points
 CROSSINGS gives those keys.  Where a cell was split, its neighbour's side
 and the split cell's half side carry the same crossing under two keys:
-loose ends less than a lattice step (HX, HY) apart are joined too.
+loose ends less than a quarter of a lattice step (HX, HY) apart are joined
+too.  The two estimates of one crossing agree far closer than that, and a
+whole step would join the far end of a one-step piece.
 Returns [xs, ys] with false between polylines."
   (let* ((n (length segments))
          (used (make-array n :element-type 'bit :initial-element 0))
@@ -341,8 +357,8 @@ Returns [xs, ys] with false between polylines."
     (setf paths (nreverse paths))
     ;; join loose ends that meet
     (flet ((near (p q)
-             (and (<= (abs (- (car p) (car q))) (abs hx))
-                  (<= (abs (- (cdr p) (cdr q))) (abs hy))))
+             (and (<= (abs (- (car p) (car q))) (* 0.25d0 (abs hx)))
+                  (<= (abs (- (cdr p) (cdr q))) (* 0.25d0 (abs hy)))))
            (closed (p) (eq (first p) (car (last p)))))
       (loop
         (let ((joined nil))

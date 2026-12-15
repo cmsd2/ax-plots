@@ -524,6 +524,13 @@ block([c: ax__implicit_curves_2d(x*y = 1e-4, x, -1, 1, y, -1, 1, 101)],
    is(abs(lmin(map(lambda([u, v], if u = false then 1 else abs(u) + abs(v)), c[1], c[2])) - 0.02) < 1e-3)]);
 [2, true, true];
 
+/* the curve is followed into cells whose corners don't change sign: the
+   tip of x = 0.005 + 1000*y^2 pokes 5 grid cells into a row of cells
+   (0.02 high) through their sides, between corners on the same side */
+block([c: ax__implicit_curves_2d(x - 0.005 - 1000*y^2, x, -1, 1, y, -1, 1, 100)],
+  [length(ax__t_pieces(c)), is(ax__t_dist([0.005, 0], c) < 1e-4)]);
+[1, true];
+
 /* a pole is no part of the curve: tan(x) = y has no line down x = %pi/2 */
 block([c: ax__implicit_curves_2d(tan(x) - y, x, -4, 4, y, -3, 3, 100)],
   [length(ax__t_pieces(c)), is(ax__t_worst(tan(x) - y, c) < 1e-6), is(ax__t_step(c) < 0.1)]);
@@ -555,6 +562,23 @@ map(lambda([f], is(ax__implicit_zero_fn(f, x, y) = f)),
 
 ax__implicit_zero_fn((x^2 - y^2)/(x - y) - 1, x, y);
 y + x - 1;
+
+/* two circles 0.006 apart, closer than a small cell (a quarter of the
+   grid step, 0.05), are two loops: where the corners of a cell change
+   sign four times, f at its centre says how the curve runs */
+map(lambda([s], length(ax__t_pieces(ax__implicit_curves_2d(
+      ((x - 0.70923)^2 + (y - s*0.70923)^2 - 1)*((x + 0.70923)^2 + (y + s*0.70923)^2 - 1),
+      x, -2.5, 2.513, y, -2.5, 2.507, 100)))),
+    [1, -1]);
+[2, 2];
+
+/* the curve stops a 2^-6 part of a grid cell short of a line where F has
+   no value: sin(x)/x has none on x = 0, which here runs down the middle
+   of a grid cell (whose width is 12/99) */
+block([c: ax__implicit_curves_2d(sin(x)/x - y, x, -6, 6, y, -2, 2, 100)],
+  [length(ax__t_pieces(c)), is(ax__t_worst(sin(x)/x - y, c) < 1e-6),
+   is(ax__t_dist([0, 1], c) < 12/99/64 + 1e-6)]);
+[2, true, true];
 
 /* where F has no real value (sqrt(x) for x < 0) the curve stops at the
    edge of its domain, and a complex F has no curve at all */

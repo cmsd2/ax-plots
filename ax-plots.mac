@@ -479,11 +479,10 @@ ax__divides_by(_ax_f, _ax_xvar, _ax_yvar) :=
    at (1, 1)), and the curve runs through those as it would through any
    other.  Any other F is returned as it is: ax__implicit_paths leaves out
    its poles itself.  A polynomial keeps the form it was written in, since
-   expanding one like (x - 1)^8 loses accuracy near its zeros; and F with
-   an if is left alone too, as rat can't see inside one. */
+   expanding one like (x - 1)^8 loses accuracy near its zeros.  See
+   doc/design/implicit-curves.md for why each test is there. */
 ax__implicit_zero_fn(_ax_f, _ax_xvar, _ax_yvar) := block(
-  [_ax_r, ratprint: false, keepfloat: true],
-  if not freeof("if", _ax_f) then return(_ax_f),
+  [_ax_r, ratprint: false],
   _ax_r: errcatch(rat(_ax_f)),
   if _ax_r = [] then return(_ax_f),
   _ax_r: first(_ax_r),
