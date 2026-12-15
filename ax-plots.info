@@ -171,6 +171,7 @@ ax_plot2d(x^2, [x, -3, 3], title="Parabola", color="red")$
 * Raw Plotly::
 * Data Values::
 * Conditional Expressions::
+* Implicit Curves::
 * Per-object Options::
 * Lists and Groups::
 * Style Options 2::
@@ -254,6 +255,7 @@ File: ax-plots.info,  Node: Function ax_draw2d [args],  Next: Function ax_polar 
      * Raw Plotly::
      * Data Values::
      * Conditional Expressions::
+     * Implicit Curves::
      * Per-object Options::
      * Lists and Groups::
      * Style Options: Style Options 2.
@@ -597,7 +599,7 @@ gap in a line.  Numeric constants are also accepted in ‘xrange’ /
 ‘yrange’, e.g.  ‘xrange=[-%pi, %pi]’.
 
 
-File: ax-plots.info,  Node: Conditional Expressions,  Next: Per-object Options,  Prev: Data Values,  Up: Examples
+File: ax-plots.info,  Node: Conditional Expressions,  Next: Implicit Curves,  Prev: Data Values,  Up: Examples
 
 1.3.1.12 Conditional Expressions
 ................................
@@ -610,9 +612,40 @@ Maxima's ‘if’ would take; only the conditions are evaluated.  Where
 Maxima can't decide the ‘if’, the plot has a gap.
 
 
-File: ax-plots.info,  Node: Per-object Options,  Next: Lists and Groups,  Prev: Conditional Expressions,  Up: Examples
+File: ax-plots.info,  Node: Implicit Curves,  Next: Per-object Options,  Prev: Conditional Expressions,  Up: Examples
 
-1.3.1.13 Per-object Options
+1.3.1.13 Implicit Curves
+........................
+
+‘implicit(eqn, x, xlo, xhi, y, ylo, yhi)’ draws the curve where ‘eqn’
+holds as a line, styled like ‘explicit’ (‘color’, ‘line_width’, ‘dash’,
+‘name’).  It samples ‘lhs - rhs’ on an ‘nticks’ by ‘nticks’ grid (100 by
+default, at most 200), splits each grid cell the curve passes through
+into 4 by 4 smaller cells, and finds each point of the curve by
+bisection on the expression, so the curve follows turns tighter than a
+grid cell.
+
+A pole is no part of the curve: ‘implicit(y = tan(x), ...)’ has no line
+down ‘x = %pi/2’, and a jump such as ‘floor(x)’ gets no riser.  When the
+expression is a rational function of ‘x’ and ‘y’ that divides by one of
+them, the curve is traced through its numerator, which has no pole.  So
+‘implicit(x*(y - 1)/(x - 1) + y = 2, ...)’ runs on through ‘(1, 1)’,
+where the left side is 0/0.  An expression with no real value at a point
+(a complex number, ‘log’ of a negative number) leaves a gap there, so a
+complex-valued equation draws nothing: plot its real and imaginary parts
+as two curves instead.
+
+Where a branch runs up a pole of an expression that isn't rational
+(‘tan’), closer to it than about a quarter of a grid cell, the line
+stops.  A larger ‘nticks’ follows it further.
+
+ax_draw2d(implicit(x*(y - 0.1)/(x - 0.1) + y^2 = 1, x, -2, 2, y, -2, 2),
+          aspect_ratio = true)$
+
+
+File: ax-plots.info,  Node: Per-object Options,  Next: Lists and Groups,  Prev: Implicit Curves,  Up: Examples
+
+1.3.1.14 Per-object Options
 ...........................
 
 Style options can be given as trailing arguments inside an object.  They
@@ -632,7 +665,7 @@ legend.
 
 File: ax-plots.info,  Node: Lists and Groups,  Next: Style Options 2,  Prev: Per-object Options,  Up: Examples
 
-1.3.1.14 Lists and Groups
+1.3.1.15 Lists and Groups
 .........................
 
 Any argument may be a list of objects (and options); lists are spliced
@@ -659,7 +692,7 @@ lists and groups the same way.
 
 File: ax-plots.info,  Node: Style Options 2,  Next: Layout Options 2,  Prev: Lists and Groups,  Up: Examples
 
-1.3.1.15 Style Options
+1.3.1.16 Style Options
 ......................
 
 Options use Plotly-native naming and apply to subsequent objects until
@@ -745,6 +778,8 @@ Option              Default                Description
 ‘nbins’             auto                   Number of bins (ax_histogram)
 ‘bar_width’         auto                   Bar width fraction (ax_bar)
 ‘nticks’            500                    Sampling resolution
+                                           (‘implicit’: grid size, 100
+                                           by default, at most 200)
 ‘ngrid’             20                     Vector field grid resolution
                                            (ngrid x ngrid)
 ‘arrow_scale’       1.0                    Arrow length multiplier
@@ -762,7 +797,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 2,  Next: Variable Names,  Prev: Style Options 2,  Up: Examples
 
-1.3.1.16 Layout Options
+1.3.1.17 Layout Options
 .......................
 
 Option                      Description
@@ -830,7 +865,7 @@ Option                      Description
 
 File: ax-plots.info,  Node: Variable Names,  Next: Examples 3,  Prev: Layout Options 2,  Up: Examples
 
-1.3.1.17 Variable Names
+1.3.1.18 Variable Names
 .......................
 
 Maxima evaluates the arguments before ‘ax_draw2d’ sees them.  If you
@@ -867,7 +902,7 @@ File: ax-plots.info,  Node: Function ax_polar expr [var lo hi],  Prev: Function 
 
 File: ax-plots.info,  Node: Examples 3,  Next: Style Options 3,  Prev: Variable Names,  Up: Examples
 
-1.3.1.18 Examples
+1.3.1.19 Examples
 .................
 
 /* Cardioid */
@@ -889,7 +924,7 @@ ax_polar(θ/10, [θ, 0, 6*%pi], title="Archimedean Spiral")$
 
 File: ax-plots.info,  Node: Style Options 3,  Next: Layout Options 3,  Prev: Examples 3,  Up: Examples
 
-1.3.1.19 Style Options
+1.3.1.20 Style Options
 ......................
 
 Option              Default                Description
@@ -906,7 +941,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 3,  Prev: Style Options 3,  Up: Examples
 
-1.3.1.20 Layout Options
+1.3.1.21 Layout Options
 .......................
 
 Option                      Description
@@ -2145,81 +2180,82 @@ Node: Calling Conventions1301
 Node: 2D Plotting2887
 Node: Function ax_plot2d y1 x1 y2 x2 ... options3160
 Node: Examples4335
-Node: Style Options5578
-Node: Layout Options6691
-Node: Function ax_draw2d [args]8200
-Node: Supported Objects9017
-Node: Examples 212032
-Node: Labels Arrows and Polygons13534
-Node: Arrowheads and Filled Areas15975
-Node: Decorations17145
-Node: Diagrams19544
-Node: Shapes21136
-Node: Raw Plotly22048
-Node: Data Values22630
-Node: Conditional Expressions23313
-Node: Per-object Options23936
-Node: Lists and Groups24591
-Node: Style Options 225538
-Node: Layout Options 232037
-Node: Variable Names36102
-Node: Function ax_polar expr [var lo hi]36895
-Node: Examples 337511
-Node: Style Options 337974
-Node: Layout Options 338780
-Node: 3D Plotting40568
-Node: Function ax_draw3d [args]40761
-Node: Supported Draw Objects41135
-Node: Examples 443373
-Node: Style Options 445225
-Node: Layout Options 445936
-Node: Animation and Interaction48257
-Node: Function animate object [param lo hi] / animate object [param lo hi n]48549
-Node: Examples 549488
-Node: What can be animated50286
-Node: Playback options52339
-Node: Reactive plots53478
-Node: Examples 655007
-Node: How it works56319
-Node: Statistical Charts57103
-Node: Function ax_bar categories values57621
-Node: Examples 758410
-Node: Relevant Options59679
-Node: Layout Options 560102
-Node: Function ax_histogram data60606
-Node: Examples 861127
-Node: Relevant Options 261786
-Node: Layout Options 662182
-Node: Function ax_heatmap z_matrix62686
-Node: Examples 963372
-Node: Relevant Options 363884
-Node: Function ax_box data / ax_box data category64692
-Node: Examples 1065280
-Node: Relevant Options 465699
-Node: Function ax_violin data / ax_violin data category66598
-Node: Examples 1167209
-Node: Relevant Options 567564
-Node: Function ax_pie values / ax_pie values labels68265
-Node: Examples 1268821
-Node: Relevant Options 669120
-Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors69723
-Node: Examples 1370342
-Node: Relevant Options 770762
-Node: Field Plots71259
-Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi71585
-Node: Examples 1472167
-Node: Relevant Options 872717
-Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi73538
-Node: Examples 1574124
-Node: Relevant Options 974803
-Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi75618
-Node: Examples 1676725
-Node: Relevant Options 1077161
-Node: Graphs78182
-Node: Function ax_graph positions edges78334
-Node: Examples 1780573
-Node: Relevant Options 1181586
-Node: Function and variable index82863
+Node: Style Options5598
+Node: Layout Options6711
+Node: Function ax_draw2d [args]8220
+Node: Supported Objects9062
+Node: Examples 212077
+Node: Labels Arrows and Polygons13579
+Node: Arrowheads and Filled Areas16020
+Node: Decorations17190
+Node: Diagrams19589
+Node: Shapes21181
+Node: Raw Plotly22093
+Node: Data Values22675
+Node: Conditional Expressions23358
+Node: Implicit Curves23978
+Node: Per-object Options25550
+Node: Lists and Groups26197
+Node: Style Options 227144
+Node: Layout Options 233786
+Node: Variable Names37851
+Node: Function ax_polar expr [var lo hi]38644
+Node: Examples 339260
+Node: Style Options 339723
+Node: Layout Options 340529
+Node: 3D Plotting42317
+Node: Function ax_draw3d [args]42510
+Node: Supported Draw Objects42884
+Node: Examples 445122
+Node: Style Options 446974
+Node: Layout Options 447685
+Node: Animation and Interaction50006
+Node: Function animate object [param lo hi] / animate object [param lo hi n]50298
+Node: Examples 551237
+Node: What can be animated52035
+Node: Playback options54088
+Node: Reactive plots55227
+Node: Examples 656756
+Node: How it works58068
+Node: Statistical Charts58852
+Node: Function ax_bar categories values59370
+Node: Examples 760159
+Node: Relevant Options61428
+Node: Layout Options 561851
+Node: Function ax_histogram data62355
+Node: Examples 862876
+Node: Relevant Options 263535
+Node: Layout Options 663931
+Node: Function ax_heatmap z_matrix64435
+Node: Examples 965121
+Node: Relevant Options 365633
+Node: Function ax_box data / ax_box data category66441
+Node: Examples 1067029
+Node: Relevant Options 467448
+Node: Function ax_violin data / ax_violin data category68347
+Node: Examples 1168958
+Node: Relevant Options 569313
+Node: Function ax_pie values / ax_pie values labels70014
+Node: Examples 1270570
+Node: Relevant Options 670869
+Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors71472
+Node: Examples 1372091
+Node: Relevant Options 772511
+Node: Field Plots73008
+Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi73334
+Node: Examples 1473916
+Node: Relevant Options 874466
+Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi75287
+Node: Examples 1575873
+Node: Relevant Options 976552
+Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi77367
+Node: Examples 1678474
+Node: Relevant Options 1078910
+Node: Graphs79931
+Node: Function ax_graph positions edges80083
+Node: Examples 1782322
+Node: Relevant Options 1183335
+Node: Function and variable index84612
 
 End Tag Table
 
