@@ -7,6 +7,37 @@ compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Labels, arrows and polygons in `ax_draw3d`**: `label`, `vector` and
+  `polygon` take a third coordinate and, inside `animate`, are redrawn for
+  each frame.  Labels stay in front of surfaces.  Polygons may be concave.
+- **`aspect_ratio=[a, b, c]` in 3D** sets the relative lengths of the box's
+  sides.
+
+### Changed
+
+- **`color` applies to surfaces**: `explicit`, `parametric_surface`,
+  `implicit`, `ax_contour3d` and `ax_vector_field3d` in 3D ignored it and
+  used the colorscale.  Now the object is that one colour, with no colour
+  bar; `colorscale` still wins when both are given.  A `color` set at the
+  top level for an earlier line now reaches a later surface too, so put it
+  inside the line to keep the surface as it was.
+- **`layout_raw` is merged key by key**: an object in it, such as `scene` or
+  `xaxis`, replaced ax-plots' own whole, losing axis titles and colours.
+  Now only the keys it gives change.  JSON that can't be read is an error,
+  where it used to give a blank plot.
+
+### Fixed
+
+- **`aspect_ratio` works in 3D**: it was ignored.  `true` draws equal units
+  on all three axes, and a value it can't use is an error.
+- **Equal units hold with axis ranges and in animations**: `diagram=true` in
+  3D used Plotly's equal units, which fit the data and ignore the axis
+  ranges, so with a `zrange`, or in an animation in Aximar, units could
+  differ several times over between axes.
+- **`showscale` works on 3D surfaces**: it was ignored.
+
 ## [0.3.4] - 2026-12-15
 
 ### Changed

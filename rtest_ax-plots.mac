@@ -1444,3 +1444,187 @@ if not ax__t_reactive then [false, true] else
 if not ax__t_reactive then true else
  (ax__clear_views(), reactive_reset(), true);
 true;
+
+/* --- 3D options that used to be ignored ---------------------------------- */
+
+/* Whether each of the texts appears in S */
+(ax__t_has(s, [texts]) := map(lambda([t], numberp(ssearch(t, s))), texts), true);
+true;
+
+/* The figure a plot call writes, as JSON text */
+(ax__t_fig(f) := block([linel: 10000, s: make_string_output_stream()],
+   with_stdout(s, f()), ax__t_json(s)), true);
+true;
+
+/* color makes a surface one colour, with no colour bar */
+map(lambda([obj], ax__t_has(ax__build_trace_3d(obj, ax__default_style()),
+                    "\"colorscale\":[[0,\"red\"],[1,\"red\"]]", "\"showscale\":false")),
+    [explicit(x*y, x, 0, 1, y, 0, 1, color = red, nticks = 2),
+     parametric_surface(u, v, u*v, u, 0, 1, v, 0, 1, color = red, nticks = 2),
+     implicit(x + y + z = 1, x, 0, 1, y, 0, 1, z, 0, 1, color = red, nticks = 2),
+     ax_contour3d(x*y, x, 0, 1, y, 0, 1, color = red, nticks = 2),
+     ax_vector_field3d(1, 0, 0, x, 0, 1, y, 0, 1, z, 0, 1, color = red, ngrid = 2)]);
+[[true, true], [true, true], [true, true], [true, true], [true, true]];
+
+/* contour lines are drawn from the colorscale, or plain on a surface of one colour */
+map(lambda([o], ax__t_has(ax__build_trace_3d(funmake('ax_contour3d, append([x*y, x, 0, 1, y, 0, 1, nticks = 2], o)),
+                                         ax__default_style()),
+                      "\"usecolormap\":true")),
+    [[], [color = red], [color = red, colorscale = "Hot"]]);
+[[true], [false], [true]];
+
+/* colorscale wins over color; showscale is obeyed; neither given, neither written */
+map(lambda([o], ax__surface_colour_parts(second(ax__split_object_options(funmake('explicit, o), ax__default_style())))),
+    [[color = red, colorscale = "Hot"], [color = red, showscale = true], [showscale = false], []]);
+[["\"colorscale\":\"Hot\""],
+ ["\"colorscale\":[[0,\"red\"],[1,\"red\"]]", "\"showscale\":true"],
+ ["\"showscale\":false"], []];
+
+/* aspect_ratio: true for equal units, a list for the box, false over diagram */
+[ax__t_has(ax__build_layout_3d([aspect_ratio = true]), "\"aspectmode\":\"data\"", "\"visible\":false"),
+ ax__t_has(ax__build_layout_3d([aspect_ratio = [1, 1, 2]]),
+           "\"aspectmode\":\"manual\",\"aspectratio\":{\"x\":1.0,\"y\":1.0,\"z\":2.0}"),
+ ax__t_has(ax__build_layout_3d([aspect_ratio = false, diagram = true]), "aspectmode", "\"visible\":false"),
+ ax__t_has(ax__build_layout_3d([]), "aspectmode")];
+[[true, false], [true], [false, true], [false]];
+
+map(lambda([v], errcatch(block([errormsg: false], ax__aspect_3d_parts(v)))), [2, [1, 1], [1, 1, 0], [1, 1, q]]);
+[[], [], [], []];
+
+/* equal units with a range of its own: the box follows the ranges, and the
+   other axes get theirs from the data, labels included */
+block([j: ax__t_fig(lambda([], ax_draw3d(lines([[0,0,0],[2,1,1]]), label(["far", 0, 3, 0]),
+                                         aspect_ratio = true, zrange = [0, 8]))), r, l],
+  r: ax__equal_units_opts([aspect_ratio = true, zrange = [0, 8]], [ax__build_trace_3d(lines([[0,0,0],[2,1,1]]), ax__default_style())], []),
+  l: assoc('aspect_ratio, r),
+  [ax__t_has(j, "\"aspectmode\":\"manual\"", "\"range\":[-0.15000000000000002,3.15]", "\"range\":[0.0,8.0]"),
+   map(lambda([k], assoc(k, r)), ['xrange, 'yrange, 'zrange]),
+   is(abs(l[1]/2.2 - l[3]/8) < 1e-12), is(abs(l[2]/1.1 - l[3]/8) < 1e-12)]);
+[[true, true, true], [[-0.1, 2.1], [-0.05, 1.05], [0.0, 8.0]], true, true];
+
+/* ... or in an animation, where the ranges cover every frame */
+ax__t_has(ax__t_fig(lambda([], ax_draw3d(animate(lines([[0,0,0],[1,1,t]]), [t, 0, 20, 3]), aspect_ratio = true))),
+          "\"aspectmode\":\"manual\"", "\"range\":[-1.0,21.0]");
+[true, true];
+
+/* left alone without either, and on a log axis */
+map(lambda([o], is(ax__equal_units_opts(o, [], []) = o)),
+    [[aspect_ratio = true], [zrange = [0, 1]], [aspect_ratio = true, zrange = [1, 10], logz = true],
+     [diagram = true, aspect_ratio = false, zrange = [0, 1]]]);
+[true, true, true, true];
+
+/* --- merging layout_raw -------------------------------------------------- */
+
+[ax__json_merge("{\"a\":1,\"b\":{\"c\":2,\"d\":[1,2]}}", "{ \"b\" : {\"d\":[3], \"e\":\"}\\\"{\"}, \"f\":null}"),
+ ax__json_merge("{\"t\":{\"text\":\"x\"}}", "{\"t\":\"y\"}"),
+ ax__json_merge("{\"a\":1,\"a\":2}", "{}"),
+ ax__json_merge("{}", "{\"a\":-1.5e3}")];
+["{\"a\":1,\"b\":{\"c\":2,\"d\":[3],\"e\":\"}\\\"{\"},\"f\":null}",
+ "{\"t\":\"y\"}", "{\"a\":2}", "{\"a\":-1.5e3}"];
+
+map(lambda([t], errcatch(block([errormsg: false], ax__json_merge("{}", t)))),
+    ["{\"a\"}", "{\"a\":}", "{\"a\":1", "{a:1}", "{\"a\":\"x}", "{\"a\":[1}"]);
+[[], [], [], [], [], []];
+
+/* a scene in layout_raw keeps the axis title and background, and so does an
+   axis in 2D */
+[ax__t_has(ax__build_layout_3d([xlabel = "Time", layout_raw = "{\"scene\":{\"xaxis\":{\"nticks\":3}}}"]),
+           "\"text\":\"Time\"", "\"nticks\":3", "\"bgcolor\""),
+ ax__t_has(ax__build_layout_2d([xlabel = "Time", layout_raw = "{\"xaxis\":{\"nticks\":3}}"]),
+           "\"text\":\"Time\"", "\"nticks\":3")];
+[[true, true, true], [true, true]];
+
+/* --- label, vector and polygon in 3D ------------------------------------- */
+
+/* labels are annotations of the scene, with the options they have in 2D */
+ax__build_trace_3d(label(["P", 1, 2, 1/2], label_offset = [0, 4], label_angle = 90), ax__default_style());
+ax__annotations(["{\"text\":\"P\",\"x\":1.0,\"y\":2.0,\"z\":0.5,\"showarrow\":false,\"textangle\":-90.0,\"xshift\":0.0,\"yshift\":4.0}"]);
+
+/* ... and join a scene given in layout_raw */
+ax__t_has(ax__t_fig(lambda([], ax_draw3d(points([[0,0,0]]), label(["P", 0, 0, 0]), zlabel = "Z",
+                                         layout_raw = "{\"scene\":{\"camera\":{}}}"))),
+          "\"annotations\":[{\"text\":\"P\"", "\"text\":\"Z\"", "\"camera\":{}");
+[true, true, true];
+
+errcatch(block([errormsg: false], ax_draw3d(label(["P", 0, 0]))));
+[];
+
+/* a 2D label still takes two coordinates */
+errcatch(block([errormsg: false], ax_draw2d(label(["P", 0, 0, 0]))));
+[];
+
+/* an arrow is a line up to the base of its head and a cone, neither in the
+   legend; color applies to both, the theme's text colour if there is none */
+block([t: ax__build_trace_3d(vector([0,0,0], [0,0,2], color = blue), ax__default_style())],
+  [length(t),
+   ax__t_has(t[1], "\"type\":\"scatter3d\"", "\"z\":[0.0,1.7]", "\"color\":\"blue\"", "\"showlegend\":false"),
+   ax__t_has(t[2], "\"type\":\"mesh3d\"", "\"z\":[2.0,1.7,", "\"color\":\"blue\"", "\"showlegend\":false")]);
+[2, [true, true, true, true], [true, true, true, true]];
+
+ax__t_has(ax__t_fig(lambda([], ax_draw3d(vector([0,0,0], [1,0,0]), theme = "dark"))), "\"color\":\"#e8e8e8\"");
+[true];
+
+/* the rim of a head is across the arrow: every rim point is at a right angle
+   to it and the same distance from the centre of the base */
+block([m: first(ax__cone_mesh([1.0,2.0,2.0]/3, [1.0,2.0,2.0]/3, 0.5, 0)), c, d],
+  c: m[2],
+  d: map(lambda([p], p - c), rest(m, 2)),
+  [length(d), is(lmax(map(lambda([v], abs(v . [1,2,2])), d)) < 1e-12),
+   is(lmax(map(lambda([v], abs(ax__norm3(v) - 0.175)), d)) < 1e-12)]);
+[16, true, true];
+
+/* head_both draws two cones, head_style=0 and a zero vector none; the mesh is
+   then hidden, since an animation needs the same traces in every frame */
+map(lambda([o], block([t: ax__build_trace_3d(o, ax__default_style())],
+      [length(t), numberp(ssearch("\"visible\":true", t[2])), numberp(ssearch("[19,", t[2]))])),
+    [vector([0,0,0], [0,0,1]), vector([0,0,0], [0,0,1], head_both = true),
+     vector([0,0,0], [0,0,1], head_style = 0), vector([0,0,0], [0,0,0])]);
+[[2, true, false], [2, true, false], [2, false, false], [2, false, false]];
+
+map(lambda([o], errcatch(block([errormsg: false], ax__build_trace_3d(o, ax__default_style())))),
+    ['(vector([0,0], [1,1])), '(vector([0,0,0], [1,1,q])), '(polygon([[0,0,0],[1,1,1]])),
+     '(polygon([[0,0],[1,0],[0,1]])), '(polygon([0,1,0], [0,0,1], [0,0]))]);
+[[], [], [], [], []];
+
+/* triangles covering a polygon: n - 2 of them, with its area, whichever way
+   round and whatever plane it is in.  An L is what a convex fill gets wrong. */
+(ax__t_area(pts) := block([tri: ax__triangulate(float(pts)), s: 0],
+   for t in tri do s: s + ax__norm3(ax__cross3(pts[t[2]+1] - pts[t[1]+1], pts[t[3]+1] - pts[t[1]+1]))/2,
+   [length(tri), is(abs(float(s) - 3) < 1e-9)]),
+ true);
+true;
+
+block([l: [[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]], planes],
+  planes: [lambda([p], [p[1], p[2], 5]), lambda([p], [p[1], -1, p[2]]), lambda([p], [0, p[1], p[2]]),
+           lambda([p], p[1]*[1,0,0] + p[2]*[0,3/5,4/5])],
+  map(lambda([f], [ax__t_area(map(f, l)), ax__t_area(map(f, reverse(l)))]), planes));
+[[[4, true], [4, true]], [[4, true], [4, true]], [[4, true], [4, true]], [[4, true], [4, true]]];
+
+/* no area, no triangles */
+ax__triangulate([[0.0,0.0,0.0],[1.0,1.0,1.0],[2.0,2.0,2.0]]);
+false;
+
+/* the fill is color at half opacity, or fill_color; line_width=0 drops the
+   outline and transparent the fill; a polygon is in the legend when named */
+block([p: [[0,0,0],[1,0,0],[0,1,0],[0,0,0]], b],
+  b(o) := ax__build_trace_3d(funmake('polygon, cons(p, o)), ax__default_style()),
+  [ax__t_has(first(b([color = red])), "\"color\":\"red\"", "\"opacity\":0.5", "\"i\":[0]", "\"showlegend\":false"),
+   ax__t_has(first(b([fill_color = green])), "\"color\":\"green\"", "opacity"),
+   ax__t_has(second(b([color = red])), "\"x\":[0.0,1.0,0.0,0.0]", "\"showlegend\":false"),
+   length(b([line_width = 0])), length(b([transparent = true])),
+   ax__t_has(first(b([name = "T"])), "\"showlegend\":true", "\"legendgroup\":\"T\""),
+   ax__t_has(second(b([name = "T"])), "\"showlegend\":false", "\"legendgroup\":\"T\"")]);
+[[true, true, true, true], [true, false], [true, true], 1, 1, [true, true], [true, true]];
+
+/* polygon(xs, ys, zs) is the same polygon */
+is(ax__build_trace_3d(polygon([0,1,0], [0,0,1], [0,0,0]), ax__default_style())
+   = ax__build_trace_3d(polygon([[0,0,0],[1,0,0],[0,1,0]]), ax__default_style()));
+true;
+
+/* animated labels are rebuilt in each frame, with the still ones beside them,
+   and an invisible trace reaches every place they take */
+block([j: ax__t_fig(lambda([], ax_draw3d(animate(vector([0,0,0], [0,0,t]), [t, 0, 1, 2]),
+                                         animate(label(["tip", 0, 0, 2*t]), [t, 0, 1, 2]), label(["O", 3, 0, 0]))))],
+  ax__t_has(j, "\"layout\":{\"scene\":{\"annotations\":[{\"text\":\"tip\",\"x\":0.0,\"y\":0.0,\"z\":2.0,\"showarrow\":false},{\"text\":\"O\"",
+            "\"x\":[0.0,0.0,3.0],\"y\":[0.0,0.0,0.0],\"z\":[0.0,2.0,0.0],\"type\":\"scatter3d\",\"mode\":\"markers\""));
+[true, true];

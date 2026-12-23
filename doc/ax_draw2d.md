@@ -95,7 +95,7 @@ ax_draw2d(
 
 `label`, `vector` and `polygon` take the same arguments as in the `draw`
 package.  `label` and `vector` are drawn as Plotly annotations: they never
-appear in the legend, and are not yet supported in `ax_draw3d`.  They can be
+appear in the legend.  All three also work in `ax_draw3d`.  They can be
 animated: inside `animate(...)` they are rebuilt for each frame.  A label
 whose text is a float, such as the animation parameter, shows it to 3
 significant figures:
@@ -258,7 +258,7 @@ ax_draw2d(
 
 Anything not wrapped by ax-plots can be passed through as JSON:
 `ax_trace("{...}")` adds a Plotly trace verbatim, and
-`layout_raw="{...}"` appends keys to the layout, overriding ax-plots' own
+`layout_raw="{...}"` merges keys into the layout, overriding ax-plots' own
 values (annotations from `label` / `vector` still take precedence).
 
 ```maxima
@@ -436,7 +436,7 @@ Options use Plotly-native naming and apply to subsequent objects until overridde
 | `xtickformat` / `ytickformat` | d3 number format for tick labels, e.g. `".2f"`, `".0%"` |
 | `xreversed` / `yreversed` | Reverse the axis direction |
 | `xzeroline` / `yzeroline` | Show / hide the zero line |
-| `layout_raw` | JSON object string appended to the Plotly layout (see Raw Plotly) |
+| `layout_raw` | JSON object string merged into the Plotly layout (see Raw Plotly) |
 | `bar_mode` | Bar/histogram grouping: `"group"`, `"stack"`, `"overlay"` |
 | `logx` / `logy` | Log-scale axes (`true`/`false`).  With `logx=true`, `explicit` over a positive range samples evenly in log(x), as `plot2d` does |
 | `plot_bgcolor` | Plot-area background color (default `"white"`) |

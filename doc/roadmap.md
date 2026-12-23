@@ -71,12 +71,12 @@ the existing reuse of `explicit` / `parametric` / `points` / `implicit`.
 
 ### Must-have
 
-`label`, `vector` and `polygon` are **done** (2D) with the draw-package
+`label`, `vector` and `polygon` are **done** (2D and 3D) with the draw-package
 calling forms below.  `label` and `vector` emit layout annotations
 (builders return `ax__annotations([...])`, collected by
 `ax__draw2d_impl`); inside `animate(...)` they, and shapes, are rebuilt
 per frame (each frame's `layout` carries the whole annotations / shapes
-array), and they are not yet in `ax_draw3d`.  Label options:
+array).  Label options:
 `font_size` / `font_color` / `font_family`, `label_alignment` (xanchor),
 `label_valign` (yanchor), `label_angle` (degrees CCW, negated into
 Plotly's clockwise `textangle`) and draw's `label_orientation`.  Vector
@@ -140,8 +140,11 @@ below the data.  `line_shape` is **done**.
 - Raster image with data coordinates (`layout.images`).
 - Animation `loop` (repeat / ping-pong).  Plotly's animate doesn't loop,
   so it needs host-side JavaScript; until then `loop` is an error.
-- 3D parity: `label` (`scatter3d` `mode:"text"`), arrows (`cone`), and
-  `polygon` (`mesh3d`) in `ax_draw3d`.
+- ~~3D parity: `label`, arrows and `polygon` in `ax_draw3d`.~~ **Done.**
+  Labels are scene annotations, not the `scatter3d` text proposed here: text
+  in the scene disappears inside a surface.  An arrowhead is a `mesh3d` cone,
+  since the size of a `cone` trace depends on the other cones in it.
+  Still 2D only: `grid`, `xaxis` / `yaxis`, and the tick options.
 
 ## 3. Rendering options
 
@@ -342,8 +345,8 @@ doc in aximar covering the questions above.
 
 1. ~~§ 1 items 1–4 (coercion, per-object options, legend/hover, docs).~~
    Done.
-2. ~~`label` with rotation and Unicode.~~ Done (2D).
-3. ~~`vector` and arrowheads on curves.~~ Done (2D).
+2. ~~`label` with rotation and Unicode.~~ Done.
+3. ~~`vector`~~ (done) and ~~arrowheads on curves~~ (done, 2D).
 4. ~~`polygon` and `fill_between`.~~ Done (2D; fill between via `filled_func`).
 5. ~~`margin`, numeric `aspect_ratio`, `constrain`, `autosize`.~~ Done;
    `margin` still needs the aximar renderer fix to take effect there.
@@ -351,7 +354,7 @@ doc in aximar covering the questions above.
 7. ~~Raw escape hatch (§ 4.3).~~ Done.
 8. ~~Shapes~~, annotations, per-point markers, ~~axes/tick options~~ (done,
    2D, except `tickangle`), ~~legend title~~, ~~theme~~ (light/dark).
-9. Figure builder (§ 5), subplots, 3D parity.
+9. Figure builder (§ 5), subplots.
 
 Items 1–5 are enough to reproduce the Penrose–Carter diagram at
 roughly the fidelity of the source slide.

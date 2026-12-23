@@ -16,6 +16,9 @@ Draw 3D interactive plots using Plotly.js with WebGL rendering. Produces rotatab
 | `ax_vector_field3d` | `ax_vector_field3d(Fx, Fy, Fz, x, x0, x1, y, y0, y1, z, z0, z1)` | Cones showing a vector field on a grid |
 | `ax_graph` | `ax_graph([[x1,y1,z1],...], [[i,j],...])` or `ax_graph(g)` | A graph: points joined by edges, a trace per edge class, or a `graphs` package graph (see `ax_graph`) |
 | `animate` | `animate(object, [param, lo, hi])` | Any of the above over a parameter (see `animate`) |
+| `label` | `label([text, x, y, z], ...)` | Text at a point |
+| `vector` | `vector([x, y, z], [dx, dy, dz])` | Arrow from (x, y, z) to (x+dx, y+dy, z+dz) |
+| `polygon` | `polygon([[x1,y1,z1],...])` or `polygon(xs, ys, zs)` | Filled flat polygon (closed automatically) |
 | `ax_trace` | `ax_trace(json_string)` | A raw Plotly trace, emitted verbatim |
 
 #### Examples
@@ -67,13 +70,68 @@ no value gets a zero vector.
 As in `ax_draw2d`, arguments may be lists of objects, and
 `group(obj, ..., opt=val, ...)` applies options to the objects in it only.
 
+#### Labels, Arrows and Polygons
+
+`label`, `vector` and `polygon` are written as in `ax_draw2d`, with a third
+coordinate.  A tangent plane and normal, with units the same length on every
+axis:
+
+```maxima
+ax_draw3d(
+  explicit(1 - (x^2 + y^2)/2, x, -1, 1, y, -1, 1, color="lightblue"),
+  /* 0.02 above the surface: two at the same depth show through each other */
+  polygon([[0,-1/2,1.145], [1,-1/2,0.645], [1,1/2,0.645], [0,1/2,1.145]], color="green"),
+  vector([1/2, 0, 7/8], [0.4, 0, 0.8], color="red"),
+  label(["n", 0.95, 0, 1.75], font_size=18, color="red"),
+  aspect_ratio=true
+)$
+```
+
+- `label` takes the same options as in 2D.  A label always faces the reader
+  and stays in front of the surfaces.
+- `vector` is a line with a cone at its end.  The cone is 0.15 of the
+  arrow's length, times `head_size`; `head_both=true` puts one at each end
+  and `head_style=0` leaves it off.  The other `head_style` shapes are 2D
+  only.  The cone is built in data units, so it leans if the axes have
+  different scales; `aspect_ratio=true` keeps it round.
+- `polygon` fills with `fill_color`, or with `color` at half opacity.
+  `color`, `line_width` and `dash` set the outline, `line_width=0` hides it,
+  and `transparent=true` draws the outline only.  It may be concave, but its
+  vertices should lie in one plane.
+- Labels and arrows are never in the legend.  A polygon is when it has a
+  `name`.
+- For many arrows on a grid, use `ax_vector_field3d`.
+
+#### Colour of Surfaces
+
+Surfaces, isosurfaces and `ax_vector_field3d` cones are coloured by value,
+through `colorscale`, with a colour bar.  `color` instead makes the whole
+object one colour and drops the bar.  Given both, `colorscale` wins.
+`showscale=true` or `false` shows or hides the bar.
+
+Like any option, a `color` before a surface at the top level applies to it.
+Write `color` inside the object it is meant for to leave the surface alone.
+
+#### Scale
+
+Plotly draws the three axes with equal units, unless one side of the box
+would be more than four times another; then it draws a cube.
+`aspect_ratio=true` keeps the units equal always, including with an `xrange`,
+`yrange` or `zrange` and through an animation.
+`aspect_ratio=[a, b, c]` sets the relative lengths of the box's sides
+instead, to stretch one axis.
+
 #### Style Options
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `color` | auto | Trace color |
+| `color` | auto | Trace color; makes a surface one colour (see Colour of Surfaces) |
 | `opacity` | 1.0 | Trace opacity |
 | `colorscale` | none | Surface colorscale (e.g. `"Viridis"`, `"Hot"`) |
+| `showscale` | auto | Show/hide the colour bar |
+| `fill_color` | none | Polygon fill |
+| `line_width` / `dash` | 2 / `"solid"` | Lines, arrows and polygon outlines |
+| `head_size` / `head_both` | 1 / false | Arrowhead scale; heads at both ends |
 | `marker_size` | 6 | Marker size for scatter points |
 | `marker_symbol` | `"circle"` | Marker shape |
 | `name` | auto | Legend entry |
@@ -86,6 +144,7 @@ As in `ax_draw2d`, arguments may be lists of objects, and
 | `title` | Plot title |
 | `xlabel` / `ylabel` / `zlabel` | Axis labels |
 | `xrange` / `yrange` / `zrange` | Axis ranges |
+| `aspect_ratio` | `true` for equal units, `[a, b, c]` for the sides of the box, `false` for Plotly's choice (see Scale) |
 | `showlegend` | Show legend |
 | `width` | Fixed plot width in pixels |
 | `height` | Fixed plot height in pixels |
@@ -99,7 +158,7 @@ As in `ax_draw2d`, arguments may be lists of objects, and
 | `plot_bgcolor` | Scene background color (default `"white"`; maps to `scene.bgcolor`) |
 | `paper_bgcolor` | Outer figure background color (default `"white"`) |
 | `theme` | `"light"` (default) or `"dark"`: background, grid, axis and text colours |
-| `diagram` | `true` hides the axes, grid and legend and gives the three axes equal scales; the default for a plot of `ax_graph` objects alone. An explicit `showlegend` wins |
+| `diagram` | `true` hides the axes, grid and legend and gives the three axes equal scales; the default for a plot of `ax_graph` objects alone. An explicit `showlegend` or `aspect_ratio` wins |
 
 Options are written and applied as in `ax_draw2d`.  To give an option
 whose name is also one of your variables, quote it (see Variable Names
