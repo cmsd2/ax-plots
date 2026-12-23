@@ -12,6 +12,10 @@ compatibility).
 - **Labels, arrows and polygons in `ax_draw3d`**: `label`, `vector` and
   `polygon` take a third coordinate and, inside `animate`, are redrawn for
   each frame.  Labels stay in front of surfaces.  Polygons may be concave.
+- **`transform`** applies a map of the plane or of space to curves, surfaces,
+  points, polygons, shapes, labels, arrows and graphs.  It takes the draw
+  package's `[f1, f2, x, y]`, a matrix or a function, and can use the
+  parameter of `animate`.
 - **`aspect_ratio=[a, b, c]` in 3D** sets the relative lengths of the box's
   sides.
 

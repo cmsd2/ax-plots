@@ -23,6 +23,16 @@ ax_draw2d(
   aspect_ratio=true, xrange=[-1.6, 1.6], yrange=[-1.6, 1.6], slider_label="t"
 )$
 
+/* The lines t = const and x = const as a moving observer sees them */
+boost: [x*cosh(ph) + t*sinh(ph), x*sinh(ph) + t*cosh(ph), x, t]$
+ax_draw2d(
+  transform=boost, color="steelblue",
+  makelist(animate(lines([[-9, k], [9, k]]), [ph, 0, 1.2, 40]), k, -3, 3),
+  makelist(animate(lines([[k, -9], [k, 9]]), [ph, 0, 1.2, 40]), k, -3, 3),
+  lines([[-3, -3], [3, 3]], color="orange", transform=none),
+  xrange=[-3, 3], yrange=[-3, 3], aspect_ratio=true, showlegend=false
+)$
+
 /* A surface in 3D */
 ax_draw3d(animate(
   explicit(sin(k*x)*cos(y), x, -%pi, %pi, y, -%pi, %pi), [k, 0.5, 2.0]),
@@ -37,6 +47,9 @@ ax_draw3d(animate(
   `hline`, `vline`) in 2D.  They are rebuilt for each frame and jump between frames rather
   than tweening.  A label whose text is a float, such as `label([t, x, y])`,
   shows it to 3 significant figures.
+- A `transform` that uses the parameter moves everything it applies to, as in
+  the grid below.  It can be anywhere a style option can: in the object, in
+  a `group` or at the top level.
 - `animate` and `reactive` signals can't be combined in one plot.
 
 An animated object's legend entry shows its expression with the parameter,
@@ -52,8 +65,8 @@ for all frames at once by `numerics`' `compile_grid`, which is several times
 faster for long animations.  This needs a `numerics` with `compile_grid`
 (published to the mxpm index on 2026-10-19).  An `explicit` whose expression
 contains an `if` is sampled frame by frame instead, since `compile_grid`
-doesn't decide the `if`, and so is one on a plot with `logx=true`, whose
-samples are spaced evenly in log(x).  Where the curve has no value (a pole,
+doesn't decide the `if`.  So is one with a `transform`, and one on a plot
+with `logx=true`, whose samples are spaced evenly in log(x).  Where the curve has no value (a pole,
 `log(0)`, a complex number) the frame has a gap, as a static plot does:
 numerics 0.2.2 and later mark those samples for the fast path, and with
 earlier numerics the animation is sampled frame by frame.

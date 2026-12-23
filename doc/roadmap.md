@@ -245,8 +245,10 @@ Grunt work left in the Penrose–Carter notebook after § 1–5:
    its size) and Plotly abandons padding larger than the axis, so it
    over-widened one axis and did nothing to the other.  Doing it properly
    needs the data extent and pixel scale before Plotly's layout.
-6. **Coordinate transforms.**  A `transform=f` option on curves and
-   polygons, as in the draw package, plus `reflect="x"` / `"y"`.
+6. ~~**Coordinate transforms.**~~ **Done**: `transform` takes the draw
+   package's list, a matrix or a function, in 2D and 3D.  A reflection is
+   `transform=[-x, y, x, y]`, so `reflect` was left out.  Contours, heatmaps,
+   vector fields, streamlines and 3D `implicit` surfaces don't take one.
 7. ~~**Diagram preset.**~~ **Done**: `diagram=true` turns axes, grid,
    legend and hover off, locks the aspect ratio and sets `height=fit`;
    explicit options win.

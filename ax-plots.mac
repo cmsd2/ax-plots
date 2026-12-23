@@ -208,6 +208,7 @@ ax__default_style() := [
   ['legendgroup, false],     /* traces sharing a group toggle together in the legend */
   ['line_shape, false],      /* "linear" / "spline" / "hv" / "vh" / "hvh" / "vhv" */
   ['layer, false],           /* shapes: "above" (Plotly default) or "below" the data */
+  ['transform, false],       /* a map of the plane or of space applied to the object (ax__transform_spec) */
   ['edge_colors, false],     /* ax_graph: a colour per edge class, cycled */
   ['edge_names, false],      /* ax_graph: a legend name per edge class */
   ['vertex_color, false],    /* ax_graph: the vertices' colour (grey if false) */
@@ -271,7 +272,7 @@ ax__trace_option_names : '[color, fill_color, opacity, line_width, dash,
   /* curves: arrowheads, fill between */
   head_end, head_start, head_count, head_direction, filled_func,
   decoration, decoration_amplitude, decoration_wavelength, decoration_pre, decoration_post,
-  legendgroup, line_shape,
+  legendgroup, line_shape, transform,
   /* shapes */
   layer,
   /* ax_graph */
@@ -658,6 +659,120 @@ ax__rk4_trajectory(_ax_fxexpr, _ax_fyexpr, _ax_xvar, _ax_yvar, _ax_x0, _ax_y0, _
 )$
 
 /* ========================================================================
+ * transform=...: a map of the plane or of space applied to an object
+ *
+ * The map is applied to the object's points once it is sampled, not put
+ * into its expressions, so the names in one can't clash with the names in
+ * the other, and a function that only takes numbers will do.
+ * ======================================================================== */
+
+/* The objects that take a transform.  The others are drawn by Plotly from a
+   grid or from statistics, which can't be moved point by point. */
+ax__transform_names_2d : '[explicit, parametric, points, lines, implicit, label, vector,
+  polygon, rectangle, ellipse, ax_graph]$
+ax__transform_names_3d : '[explicit, parametric, parametric_surface, points, lines, label,
+  vector, polygon, ax_graph]$
+
+/* STYLE with its transform checked and in one form: false for none,
+   [exprs, vars] for a map given by expressions, or a function.  The option
+   may be written
+     [f1, f2, x, y] or [f1, f2, f3, x, y, z]   as in the draw package
+     a matrix, for a linear map
+     a function of the coordinates that returns the list of new ones */
+ax__transform_style(_ax_style, _ax_op, _ax_dims) := block(
+  [_ax_t: ax__style_get(_ax_style, 'transform), _ax_vars, _ax_names],
+  if _ax_t = false or _ax_op = 'ax_trace then return(_ax_style),
+  if _ax_t = 'none or _ax_t = "none" then return(ax__style_set(_ax_style, 'transform, false)),
+  _ax_t: ax__maybe_matrix(_ax_t),
+  _ax_names: if _ax_dims = 2 then ax__transform_names_2d else ax__transform_names_3d,
+  if not member(_ax_op, _ax_names) then
+    error(sconcat("transform: ", _ax_op, " can't be transformed in ", _ax_dims,
+                  "D; put transform inside the objects it is meant for, or transform=none in this one")),
+  if matrixp(_ax_t) then (
+    if length(_ax_t) # _ax_dims or length(first(_ax_t)) # _ax_dims then
+      error(sconcat("transform: expected a ", _ax_dims, " by ", _ax_dims, " matrix, got:"), _ax_t),
+    _ax_vars: firstn('[_ax_t1, _ax_t2, _ax_t3], _ax_dims),
+    _ax_t: [map(lambda([_ax_r], apply("+", map("*", _ax_r, _ax_vars))), args(_ax_t)), _ax_vars])
+  else if listp(_ax_t) then (
+    _ax_vars: rest(_ax_t, min(_ax_dims, length(_ax_t))),
+    if length(_ax_t) # 2*_ax_dims or not every(symbolp, _ax_vars) or length(unique(_ax_vars)) # _ax_dims then
+      error(sconcat("transform: expected ",
+              if _ax_dims = 2 then "[f1, f2, x, y]" else "[f1, f2, f3, x, y, z]",
+              " with names that have no value for the coordinates, a matrix or a function, got:"), _ax_t),
+    _ax_t: [firstn(_ax_t, _ax_dims), _ax_vars])
+  else if not (symbolp(_ax_t) or (not atom(_ax_t) and op(_ax_t) = 'lambda)) then
+    error("transform: expected a list, a matrix or a function, got:", _ax_t),
+  ax__style_set(_ax_style, 'transform, _ax_t))$
+
+/* STYLE with the animation parameter put into its transform.  The options
+   of an animated object are split off before the parameter gets its value.
+   Names the transform binds itself are left alone. */
+ax__style_at(_ax_style, _ax_param, _ax_p) := block([_ax_t: ax__style_get(_ax_style, 'transform), _ax_own],
+  if atom(_ax_t) then return(_ax_style),
+  _ax_own: if listp(_ax_t) then rest(_ax_t, floor(length(_ax_t)/2))
+           else if op(_ax_t) = 'lambda then first(_ax_t) else [],
+  if member(_ax_param, _ax_own) then _ax_style
+  else ax__style_set(_ax_style, 'transform, subst(_ax_p, _ax_param, _ax_t)))$
+
+/* The images of the points PTS under T, false where a point or its image has
+   no real value.  A name without a value is an error, since it would leave
+   the plot empty; so is a function that fails at every point. */
+ax__transform_points(_ax_t, _ax_pts) := block(
+  [_ax_gap: if _ax_pts = [] then [] else makelist(false, length(first(_ax_pts))), _ax_conv, _ax_good, _ax_failed: 0, _ax_out],
+  if _ax_t = false or _ax_pts = [] then return(_ax_pts),
+  _ax_pts: map(lambda([_ax_q], map(ax__num, _ax_q)), _ax_pts),
+  _ax_good: sublist(_ax_pts, lambda([_ax_q], every(numberp, _ax_q))),
+  if listp(_ax_t) then _ax_conv: map(ax__converter, _ax_t[1]),
+  _ax_out: map(lambda([_ax_q], block([_ax_r],
+    if not every(numberp, _ax_q) then return(_ax_gap),
+    if listp(_ax_t) then
+      _ax_r: map(lambda([_ax_e, _ax_c], ax__value_at(map("=", _ax_t[2], _ax_q), _ax_e, false, _ax_c)), _ax_t[1], _ax_conv)
+    else (
+      _ax_r: errcatch(block([errormsg: false], ax__maybe_list(subst(ax__sample_subs, apply(_ax_t, _ax_q))))),
+      if _ax_r = [] then (_ax_failed: _ax_failed + 1, return(_ax_gap)),
+      _ax_r: first(_ax_r),
+      if not listp(_ax_r) or length(_ax_r) # length(_ax_q) then
+        error(sconcat("transform: the function must return a list of ", length(_ax_q), " coordinates, got:"), _ax_r),
+      _ax_r: map(ax__num, _ax_r)),
+    if every(numberp, _ax_r) then return(_ax_r),
+    if listofvars(_ax_r) # [] then
+      error("transform: no value for", simplode(listofvars(_ax_r), ", "), "in", if listp(_ax_t) then _ax_t[1] else _ax_t),
+    _ax_gap)), _ax_pts),
+  /* let the function's own error message out */
+  if _ax_good # [] and _ax_failed = length(_ax_good) then apply(_ax_t, first(_ax_good)),
+  _ax_out)$
+
+/* As ax__transform_points, on a list per coordinate: [xs, ys] or [xs, ys, zs] */
+ax__transform_columns(_ax_style, _ax_cols) := block([_ax_t: ax__style_get(_ax_style, 'transform), _ax_out],
+  if _ax_t = false or first(_ax_cols) = [] then return(_ax_cols),
+  _ax_out: ax__transform_points(_ax_t, apply(map, cons("[", _ax_cols))),
+  makelist(map(lambda([_ax_q], _ax_q[_ax_k]), _ax_out), _ax_k, 1, length(_ax_cols)))$
+
+/* As ax__transform_points, on a matrix (a list of rows) per coordinate */
+ax__transform_matrices(_ax_style, _ax_mats) :=
+  if ax__style_get(_ax_style, 'transform) = false then _ax_mats
+  else block([_ax_n: length(first(first(_ax_mats))), _ax_cols],
+    _ax_cols: ax__transform_columns(_ax_style, map(lambda([_ax_m], apply(append, _ax_m)), _ax_mats)),
+    map(lambda([_ax_c], block([_ax_rows: []],
+          while _ax_c # [] do (_ax_rows: cons(firstn(_ax_c, _ax_n), _ax_rows), _ax_c: rest(_ax_c, _ax_n)),
+          reverse(_ax_rows))), _ax_cols))$
+
+/* The images of points an object can't do without, such as the ends of an
+   arrow: having no value there is an error */
+ax__transform_vertices(_ax_style, _ax_pts, _ax_who) := block([_ax_t: ax__style_get(_ax_style, 'transform), _ax_out],
+  if _ax_t = false then return(_ax_pts),
+  _ax_out: ax__transform_points(_ax_t, _ax_pts),
+  for _ax_k thru length(_ax_pts) do
+    if member(false, _ax_out[_ax_k]) then
+      error(sconcat(_ax_who, ": transform has no value at"), _ax_pts[_ax_k]),
+  _ax_out)$
+
+/* A label object's items with their positions transformed */
+ax__transform_label(_ax_obj, _ax_style) :=
+  map(lambda([_ax_it, _ax_q], cons(first(_ax_it), _ax_q)),
+      args(_ax_obj), ax__transform_vertices(_ax_style, map(rest, args(_ax_obj)), "label"))$
+
+/* ========================================================================
  * Trace builders — convert draw objects to Plotly JSON trace strings
  * ======================================================================== */
 
@@ -735,22 +850,25 @@ ax__build_trace_style(style, auto_name) := block(
 
 /* 2D explicit trace: explicit(expr, var, lo, hi) → scatter line */
 ax__trace_explicit_2d(_ax_obj, _ax_style) := block(
-  [_ax_a, _ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n, _ax_data, _ax_xs, _ax_ys, _ax_parts, _ax_heads, _ax_ff, _ax_gtrace],
+  [_ax_a, _ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n, _ax_data, _ax_xs, _ax_ys, _ax_parts, _ax_heads, _ax_ff, _ax_gtrace, _ax_gdata],
   _ax_a: args(_ax_obj),
   _ax_expr: _ax_a[1], _ax_var: _ax_a[2], _ax_lo: _ax_a[3], _ax_hi: _ax_a[4],
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false then _ax_n: 500,
   _ax_data: ax__sample_explicit_2d(_ax_expr, _ax_var, _ax_lo, _ax_hi, _ax_n, _ax_style),
-  _ax_xs: _ax_data[1], _ax_ys: _ax_data[2],
+  [_ax_xs, _ax_ys]: ax__transform_columns(_ax_style, _ax_data),
   /* filled_func (draw-compatible): true fills to y = 0; an expression g
      fills between f and g via an invisible g trace + fill "tonexty" */
   _ax_ff: ax__style_get(_ax_style, 'filled_func),
   _ax_gtrace: false,
+  /* a transform may move y = 0, so the fill goes to its image */
+  if _ax_ff = true and ax__style_get(_ax_style, 'transform) # false then _ax_ff: 0,
   if _ax_ff = true then
     _ax_style: ax__style_set(_ax_style, 'fill, "tozeroy")
   else if _ax_ff # false then (
-    _ax_gtrace: sconcat("{\"x\":", ax__float_list_to_json(_ax_xs),
-      ",\"y\":", ax__float_list_to_json(ax__values_along(_ax_ff, _ax_var, _ax_xs)),
+    _ax_gdata: ax__transform_columns(_ax_style, [_ax_data[1], ax__values_along(_ax_ff, _ax_var, _ax_data[1])]),
+    _ax_gtrace: sconcat("{\"x\":", ax__float_list_to_json(_ax_gdata[1]),
+      ",\"y\":", ax__float_list_to_json(_ax_gdata[2]),
       ",\"type\":\"scatter\",\"mode\":\"lines\",\"line\":{\"width\":0}",
       ",\"showlegend\":false,\"hoverinfo\":\"skip\"}"),
     _ax_style: ax__style_set(_ax_style, 'fill, "tonexty")
@@ -775,7 +893,8 @@ ax__trace_parametric_2d(_ax_obj, _ax_style) := block(
   _ax_xexpr: _ax_a[1], _ax_yexpr: _ax_a[2], _ax_tvar: _ax_a[3], _ax_tlo: _ax_a[4], _ax_thi: _ax_a[5],
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false then _ax_n: 500,
-  _ax_data: ax__sample_parametric_2d(_ax_xexpr, _ax_yexpr, _ax_tvar, _ax_tlo, _ax_thi, _ax_n),
+  _ax_data: ax__transform_columns(_ax_style,
+    ax__sample_parametric_2d(_ax_xexpr, _ax_yexpr, _ax_tvar, _ax_tlo, _ax_thi, _ax_n)),
   _ax_heads: apply(ax__curve_heads, endcons(_ax_style, ax__decorate(_ax_data[1], _ax_data[2], _ax_style))),
   _ax_parts: [
     sconcat("\"x\":", ax__float_list_to_json(_ax_heads[1])),
@@ -807,9 +926,12 @@ ax__trace_points_2d(_ax_obj, _ax_style) := block(
       _ax_ys: _ax_data
     )
   ),
+  ax__check_numeric_data(_ax_xs, "points", "x"),
+  ax__check_numeric_data(_ax_ys, "points", "y"),
+  [_ax_xs, _ax_ys]: ax__transform_columns(_ax_style, [_ax_xs, _ax_ys]),
   _ax_parts: [
-    sconcat("\"x\":", ax__float_list_to_json(ax__check_numeric_data(_ax_xs, "points", "x"))),
-    sconcat("\"y\":", ax__float_list_to_json(ax__check_numeric_data(_ax_ys, "points", "y"))),
+    sconcat("\"x\":", ax__float_list_to_json(_ax_xs)),
+    sconcat("\"y\":", ax__float_list_to_json(_ax_ys)),
     "\"type\":\"scatter\"",
     "\"mode\":\"markers\"",
     sconcat("\"marker\":", ax__build_marker_style(_ax_style))
@@ -838,6 +960,7 @@ ax__trace_lines_2d(_ax_obj, _ax_style) := block(
   ),
   ax__check_numeric_data(_ax_xs, "lines", "x"),
   ax__check_numeric_data(_ax_ys, "lines", "y"),
+  [_ax_xs, _ax_ys]: ax__transform_columns(_ax_style, [_ax_xs, _ax_ys]),
   [_ax_xs, _ax_ys]: ax__decorate(_ax_xs, _ax_ys, _ax_style),
   _ax_heads: ax__curve_heads(_ax_xs, _ax_ys, _ax_style),
   _ax_parts: [
@@ -881,7 +1004,7 @@ ax__layout_items(lay, key) :=
 ax__layout_items_at(_ax_build, _ax_lay, _ax_key, _ax_param, _ax_p) :=
   apply(append, map(lambda([_ax_e],
       if _ax_e[3] = false then _ax_e[2]
-      else first(args(apply(_ax_build, [subst(_ax_p, _ax_param, _ax_e[3][1]), _ax_e[3][2]])))),
+      else first(args(ax__build_at_param(_ax_build, _ax_e[3][1], _ax_param, _ax_p, _ax_e[3][2])))),
     sublist(_ax_lay, lambda([_ax_e], _ax_e[1] = _ax_key))))$
 
 /* Splice "key":[items] into a layout JSON object string */
@@ -953,11 +1076,13 @@ ax__trace_label(_ax_obj, _ax_style, _ax_axes) := block(
     _ax_common: endcons(sconcat("\"opacity\":", ax__float_to_json(_ax_op_val)), _ax_common),
   if stringp(_ax_ht) then
     _ax_common: endcons(sconcat("\"hovertext\":", ax__json_string(_ax_ht)), _ax_common),
-  funmake('ax__annotations, [map(lambda([_ax_it], block([_ax_parts],
+  for _ax_it in _ax_items do (
     if not (listp(_ax_it) and length(_ax_it) = length(_ax_axes) + 1) then
       error(sconcat("label: each item must be ", _ax_form, ", got:"), _ax_it),
     for _ax_k thru length(_ax_axes) do
-      ax__check_numeric_data([_ax_it[_ax_k + 1]], "label", _ax_axes[_ax_k]),
+      ax__check_numeric_data([_ax_it[_ax_k + 1]], "label", _ax_axes[_ax_k])),
+  _ax_items: ax__transform_label(_ax_obj, _ax_style),
+  funmake('ax__annotations, [map(lambda([_ax_it], block([_ax_parts],
     /* float text, e.g. an animate parameter, shows 3 significant figures */
     _ax_parts: [sconcat("\"text\":", ax__json_string(
               if floatnump(_ax_it[1]) then ax__format_animate_value(_ax_it[1]) else _ax_it[1]))],
@@ -979,7 +1104,7 @@ ax__trace_vector_2d(_ax_obj, _ax_style) := block(
   _ax_p: _ax_a[1], _ax_d: _ax_a[2],
   ax__check_numeric_data(_ax_p, "vector", "origin"),
   ax__check_numeric_data(_ax_d, "vector", "components"),
-  _ax_tip: _ax_p + _ax_d,
+  [_ax_p, _ax_tip]: ax__transform_vertices(_ax_style, [_ax_p, _ax_p + _ax_d], "vector"),
   _ax_parts: [sconcat("\"x\":", ax__float_to_json(_ax_tip[1])),
           sconcat("\"y\":", ax__float_to_json(_ax_tip[2])),
           sconcat("\"ax\":", ax__float_to_json(_ax_p[1])),
@@ -1032,6 +1157,9 @@ ax__trace_polygon_2d(_ax_obj, _ax_style) := block([_ax_a, _ax_data, _ax_xs, _ax_
     error("polygon: need at least 3 vertices"),
   ax__check_numeric_data(_ax_xs, "polygon", "x"),
   ax__check_numeric_data(_ax_ys, "polygon", "y"),
+  if ax__style_get(_ax_style, 'transform) # false then block([_ax_pts],
+    _ax_pts: ax__transform_vertices(_ax_style, map("[", _ax_xs, _ax_ys), "polygon"),
+    _ax_xs: map(first, _ax_pts), _ax_ys: map(second, _ax_pts)),
   if first(_ax_xs) # last(_ax_xs) or first(_ax_ys) # last(_ax_ys) then (
     _ax_xs: endcons(first(_ax_xs), _ax_xs),
     _ax_ys: endcons(first(_ax_ys), _ax_ys)
@@ -1054,9 +1182,10 @@ ax__ink(_ax_style) := block([_ax_c: ax__style_get(_ax_style, 'ax__ink)],
   if _ax_c = false then "#444" else _ax_c)$
 
 /* The style of one part of a 3D arrow or polygon.  These are drawn from two
-   traces, so the parts take no hover unless the user asks for it. */
+   traces, so the parts take no hover unless the user asks for it.  Their
+   points already have the transform applied. */
 ax__part_style(_ax_style) := block([_ax_st: _ax_style],
-  for _ax_k in ['fill, 'fill_color] do _ax_st: ax__style_set(_ax_st, _ax_k, false),
+  for _ax_k in ['fill, 'fill_color, 'transform] do _ax_st: ax__style_set(_ax_st, _ax_k, false),
   if ax__style_get(_ax_st, 'hoverinfo) = false then
     _ax_st: ax__style_set(_ax_st, 'hoverinfo,
               if ax__style_get(_ax_st, 'hover_text) = false then "skip" else "text"),
@@ -1120,6 +1249,9 @@ ax__trace_vector_3d(_ax_obj, _ax_style) := block(
     error("vector: expected vector([x, y, z], [dx, dy, dz]), got:", _ax_obj),
   _ax_p: ax__point3(_ax_a[1], "vector"),
   _ax_d: ax__point3(_ax_a[2], "vector"),
+  if ax__style_get(_ax_style, 'transform) # false then (
+    [_ax_p, _ax_d]: ax__transform_vertices(_ax_style, [_ax_p, _ax_p + _ax_d], "vector"),
+    _ax_d: _ax_d - _ax_p),
   _ax_st: ax__part_style(_ax_style),
   if ax__style_get(_ax_st, 'color) = false then _ax_st: ax__style_set(_ax_st, 'color, ax__ink(_ax_style)),
   /* like 2D arrows, never in the legend */
@@ -1166,7 +1298,7 @@ ax__trace_polygon_3d(_ax_obj, _ax_style) := block(
       error("polygon: x, y and z lists differ in length"),
     _ax_pts: makelist([_ax_a[1][_ax_i], _ax_a[2][_ax_i], _ax_a[3][_ax_i]], _ax_i, 1, length(_ax_a[1])))
   else _ax_pts: _ax_a[1],
-  _ax_pts: map(lambda([_ax_p], ax__point3(_ax_p, "polygon")), _ax_pts),
+  _ax_pts: ax__transform_vertices(_ax_style, map(lambda([_ax_p], ax__point3(_ax_p, "polygon")), _ax_pts), "polygon"),
   if length(_ax_pts) > 1 and first(_ax_pts) = last(_ax_pts) then _ax_pts: rest(_ax_pts, -1),
   if length(_ax_pts) < 3 then error("polygon: need at least 3 vertices"),
   _ax_c: ax__style_get(_ax_style, 'color),
@@ -1225,6 +1357,15 @@ ax__shape_style_parts(_ax_style, _ax_closed) := block([_ax_parts, _ax_fc, _ax_ly
 ax__shape_json(_ax_head_parts, _ax_style, _ax_closed) :=
   sconcat("{", simplode(append(_ax_head_parts, ax__shape_style_parts(_ax_style, _ax_closed)), ","), "}")$
 
+/* The closed path through the images of PTS under the style's transform */
+ax__shape_path(_ax_pts, _ax_style, _ax_who) :=
+  funmake('ax__shapes, [[ax__shape_json(
+    ["\"type\":\"path\"", "\"xref\":\"x\"", "\"yref\":\"y\"",
+     sconcat("\"path\":\"M ",
+       simplode(map(lambda([_ax_q], sconcat(ax__float_to_json(_ax_q[1]), ",", ax__float_to_json(_ax_q[2]))),
+                    ax__transform_vertices(_ax_style, _ax_pts, _ax_who)), " L "), " Z\"")],
+    _ax_style, true)]])$
+
 /* rectangle([x1, y1], [x2, y2]) — opposite corners (draw form) */
 ax__shape_rectangle(_ax_obj, _ax_style) := block([_ax_a],
   _ax_a: args(_ax_obj),
@@ -1232,6 +1373,12 @@ ax__shape_rectangle(_ax_obj, _ax_style) := block([_ax_a],
      or length(_ax_a[1]) # 2 or length(_ax_a[2]) # 2 then
     error("rectangle: expected rectangle([x1, y1], [x2, y2]), got:", _ax_obj),
   ax__check_numeric_data(append(_ax_a[1], _ax_a[2]), "rectangle", "corner"),
+  if ax__style_get(_ax_style, 'transform) # false then
+    /* the image's sides may be curved, so each side is drawn from points */
+    return(ax__shape_path(block([_ax_p: float(_ax_a[1]), _ax_q: float(_ax_a[2])],
+      apply(append, map(lambda([_ax_u, _ax_v], makelist(_ax_u + (_ax_v - _ax_u) * _ax_k / 40, _ax_k, 0, 39)),
+        [_ax_p, [_ax_q[1], _ax_p[2]], _ax_q, [_ax_p[1], _ax_q[2]]],
+        [[_ax_q[1], _ax_p[2]], _ax_q, [_ax_p[1], _ax_q[2]], _ax_p]))), _ax_style, "rectangle")),
   funmake('ax__shapes, [[ax__shape_json(
     ["\"type\":\"rect\"", "\"xref\":\"x\"", "\"yref\":\"y\"",
      sconcat("\"x0\":", ax__float_to_json(_ax_a[1][1])), sconcat("\"y0\":", ax__float_to_json(_ax_a[1][2])),
@@ -1247,6 +1394,9 @@ ax__shape_ellipse(_ax_obj, _ax_style) := block([_ax_a, _ax_xc, _ax_yc, _ax_ra, _
     error("ellipse: expected ellipse(xc, yc, a, b) or ellipse(xc, yc, a, b, ang1, ang2), got:", _ax_obj),
   ax__check_numeric_data(_ax_a, "ellipse", "argument"),
   [_ax_xc, _ax_yc, _ax_ra, _ax_rb]: map(lambda([_ax_v], float(_ax_v)), firstn(_ax_a, 4)),
+  if (length(_ax_a) = 4 or abs(float(_ax_a[6])) >= 360) and ax__style_get(_ax_style, 'transform) # false then
+    return(ax__shape_path(makelist(block([_ax_t: float(2*%pi*_ax_i/160)],
+      [_ax_xc + _ax_ra * cos(_ax_t), _ax_yc + _ax_rb * sin(_ax_t)]), _ax_i, 0, 159), _ax_style, "ellipse")),
   if length(_ax_a) = 4 or abs(float(_ax_a[6])) >= 360 then
     return(funmake('ax__shapes, [[ax__shape_json(
       ["\"type\":\"circle\"", "\"xref\":\"x\"", "\"yref\":\"y\"",
@@ -1255,9 +1405,14 @@ ax__shape_ellipse(_ax_obj, _ax_style) := block([_ax_a, _ax_xc, _ax_yc, _ax_ra, _
       _ax_style, true)]])),
   _ax_a1: float(_ax_a[5]) * %pi / 180, _ax_sw: float(_ax_a[6]) * %pi / 180,
   _ax_n: max(2, ceiling(abs(float(_ax_a[6])) / 3)),
-  _ax_pts: makelist(block([_ax_t: _ax_a1 + _ax_sw * _ax_i / _ax_n],
-         sconcat(ax__float_to_json(_ax_xc + _ax_ra * cos(_ax_t)), ",", ax__float_to_json(_ax_yc + _ax_rb * sin(_ax_t)))),
-       _ax_i, 0, _ax_n),
+  _ax_pts: makelist(block([_ax_t: float(_ax_a1 + _ax_sw * _ax_i / _ax_n)],
+         [_ax_xc + _ax_ra * cos(_ax_t), _ax_yc + _ax_rb * sin(_ax_t)]), _ax_i, 0, _ax_n),
+  if ax__style_get(_ax_style, 'transform) # false then
+    /* the two straight sides of the sector may be curved too */
+    return(ax__shape_path(append(
+      makelist([_ax_xc, _ax_yc] + (first(_ax_pts) - [_ax_xc, _ax_yc]) * _ax_k / 40, _ax_k, 0, 39), _ax_pts,
+      makelist(last(_ax_pts) + ([_ax_xc, _ax_yc] - last(_ax_pts)) * _ax_k / 40, _ax_k, 1, 39)), _ax_style, "ellipse")),
+  _ax_pts: map(lambda([_ax_q], sconcat(ax__float_to_json(_ax_q[1]), ",", ax__float_to_json(_ax_q[2]))), _ax_pts),
   funmake('ax__shapes, [[ax__shape_json(
     ["\"type\":\"path\"", "\"xref\":\"x\"", "\"yref\":\"y\"",
      sconcat("\"path\":\"M ", ax__float_to_json(_ax_xc), ",", ax__float_to_json(_ax_yc),
@@ -1629,10 +1784,14 @@ ax__trace_lines_3d(_ax_obj, _ax_style) := block(
     _ax_ys: map(second, _ax_data),
     _ax_zs: map(third, _ax_data)
   ),
+  ax__check_numeric_data(_ax_xs, "lines", "x"),
+  ax__check_numeric_data(_ax_ys, "lines", "y"),
+  ax__check_numeric_data(_ax_zs, "lines", "z"),
+  [_ax_xs, _ax_ys, _ax_zs]: ax__transform_columns(_ax_style, [_ax_xs, _ax_ys, _ax_zs]),
   _ax_parts: [
-    sconcat("\"x\":", ax__float_list_to_json(ax__check_numeric_data(_ax_xs, "lines", "x"))),
-    sconcat("\"y\":", ax__float_list_to_json(ax__check_numeric_data(_ax_ys, "lines", "y"))),
-    sconcat("\"z\":", ax__float_list_to_json(ax__check_numeric_data(_ax_zs, "lines", "z"))),
+    sconcat("\"x\":", ax__float_list_to_json(_ax_xs)),
+    sconcat("\"y\":", ax__float_list_to_json(_ax_ys)),
+    sconcat("\"z\":", ax__float_list_to_json(_ax_zs)),
     "\"type\":\"scatter3d\"",
     "\"mode\":\"lines\"",
     sconcat("\"line\":", ax__build_line_style(_ax_style))
@@ -1648,7 +1807,8 @@ ax__trace_implicit_2d(_ax_obj, _ax_style) := block(
   _ax_eqn: _ax_a[1], _ax_xvar: _ax_a[2], _ax_xlo: _ax_a[3], _ax_xhi: _ax_a[4], _ax_yvar: _ax_a[5], _ax_ylo: _ax_a[6], _ax_yhi: _ax_a[7],
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false or _ax_n > 200 then _ax_n: 100, /* sensible default for 2D grid */
-  _ax_data: ax__implicit_curves_2d(_ax_eqn, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_n),
+  _ax_data: ax__transform_columns(_ax_style,
+    ax__implicit_curves_2d(_ax_eqn, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_n)),
   _ax_parts: [
     sconcat("\"x\":", ax__float_list_to_json(_ax_data[1])),
     sconcat("\"y\":", ax__float_list_to_json(_ax_data[2])),
@@ -1668,9 +1828,19 @@ ax__trace_explicit_3d(_ax_obj, _ax_style) := block(
   if _ax_n = false or _ax_n > 200 then _ax_n: 50, /* 50x50 grid for 3D */
   _ax_data: ax__sample_2d(_ax_expr, _ax_xvar, _ax_xlo, _ax_xhi, _ax_yvar, _ax_ylo, _ax_yhi, _ax_n, _ax_n),
   _ax_xs: _ax_data[1], _ax_ys: _ax_data[2], _ax_zmat: _ax_data[3],
+  if ax__style_get(_ax_style, 'transform) = false then (
+    _ax_xs: ax__float_list_to_json(_ax_xs),
+    _ax_ys: ax__float_list_to_json(_ax_ys))
+  else (
+    /* the grid moves, so each of its points needs its own x and y */
+    [_ax_xs, _ax_ys, _ax_zmat]: ax__transform_matrices(_ax_style,
+      [makelist(_ax_xs, length(_ax_ys)),
+       map(lambda([_ax_y], makelist(_ax_y, length(_ax_xs))), _ax_ys), _ax_zmat]),
+    _ax_xs: ax__float_matrix_to_json(_ax_xs),
+    _ax_ys: ax__float_matrix_to_json(_ax_ys)),
   _ax_parts: [
-    sconcat("\"x\":", ax__float_list_to_json(_ax_xs)),
-    sconcat("\"y\":", ax__float_list_to_json(_ax_ys)),
+    sconcat("\"x\":", _ax_xs),
+    sconcat("\"y\":", _ax_ys),
     sconcat("\"z\":", ax__float_matrix_to_json(_ax_zmat)),
     "\"type\":\"surface\""
   ],
@@ -1694,10 +1864,14 @@ ax__trace_points_3d(_ax_obj, _ax_style) := block(
     _ax_ys: map(second, _ax_data),
     _ax_zs: map(third, _ax_data)
   ),
+  ax__check_numeric_data(_ax_xs, "points", "x"),
+  ax__check_numeric_data(_ax_ys, "points", "y"),
+  ax__check_numeric_data(_ax_zs, "points", "z"),
+  [_ax_xs, _ax_ys, _ax_zs]: ax__transform_columns(_ax_style, [_ax_xs, _ax_ys, _ax_zs]),
   _ax_parts: [
-    sconcat("\"x\":", ax__float_list_to_json(ax__check_numeric_data(_ax_xs, "points", "x"))),
-    sconcat("\"y\":", ax__float_list_to_json(ax__check_numeric_data(_ax_ys, "points", "y"))),
-    sconcat("\"z\":", ax__float_list_to_json(ax__check_numeric_data(_ax_zs, "points", "z"))),
+    sconcat("\"x\":", ax__float_list_to_json(_ax_xs)),
+    sconcat("\"y\":", ax__float_list_to_json(_ax_ys)),
+    sconcat("\"z\":", ax__float_list_to_json(_ax_zs)),
     "\"type\":\"scatter3d\"",
     "\"mode\":\"markers\"",
     sconcat("\"marker\":", ax__build_marker_style(_ax_style))
@@ -1713,7 +1887,7 @@ ax__trace_parametric_3d(_ax_obj, _ax_style) := block(
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false then _ax_n: 500,
   _ax_data: ax__sample_parametric_3d(_ax_xexpr, _ax_yexpr, _ax_zexpr, _ax_tvar, _ax_tlo, _ax_thi, _ax_n),
-  _ax_xs: _ax_data[1], _ax_ys: _ax_data[2], _ax_zs: _ax_data[3],
+  [_ax_xs, _ax_ys, _ax_zs]: ax__transform_columns(_ax_style, _ax_data),
   _ax_parts: [
     sconcat("\"x\":", ax__float_list_to_json(_ax_xs)),
     sconcat("\"y\":", ax__float_list_to_json(_ax_ys)),
@@ -1738,7 +1912,7 @@ ax__trace_parametric_surface_3d(_ax_obj, _ax_style) := block(
   _ax_n: ax__style_get(_ax_style, 'nticks),
   if _ax_n = false or _ax_n > 200 then _ax_n: 50,
   _ax_data: ax__sample_parametric_surface(_ax_xexpr, _ax_yexpr, _ax_zexpr, _ax_uvar, _ax_ulo, _ax_uhi, _ax_vvar, _ax_vlo, _ax_vhi, _ax_n, _ax_n),
-  _ax_xmat: _ax_data[1], _ax_ymat: _ax_data[2], _ax_zmat: _ax_data[3],
+  [_ax_xmat, _ax_ymat, _ax_zmat]: ax__transform_matrices(_ax_style, _ax_data),
   _ax_parts: [
     sconcat("\"x\":", ax__float_matrix_to_json(_ax_xmat)),
     sconcat("\"y\":", ax__float_matrix_to_json(_ax_ymat)),
@@ -2290,6 +2464,7 @@ ax__build_trace_2d(_ax_obj_in, _ax_style_in) := block([_ax_objop, _ax_split, _ax
   _ax_split: ax__split_object_options(_ax_obj_in, _ax_style_in),
   _ax_obj: _ax_split[1], _ax_style: _ax_split[2],
   _ax_objop: op(_ax_obj),
+  _ax_style: ax__transform_style(_ax_style, _ax_objop, 2),
   if _ax_objop = 'explicit then ax__trace_explicit_2d(_ax_obj, _ax_style)
   else if _ax_objop = 'parametric then ax__trace_parametric_2d(_ax_obj, _ax_style)
   else if _ax_objop = 'points then ax__trace_points_2d(_ax_obj, _ax_style)
@@ -2320,6 +2495,7 @@ ax__build_trace_3d(_ax_obj_in, _ax_style_in) := block([_ax_objop, _ax_split, _ax
   _ax_split: ax__split_object_options(_ax_obj_in, _ax_style_in),
   _ax_obj: _ax_split[1], _ax_style: _ax_split[2],
   _ax_objop: op(_ax_obj),
+  _ax_style: ax__transform_style(_ax_style, _ax_objop, 3),
   if _ax_objop = 'explicit then ax__trace_explicit_3d(_ax_obj, _ax_style)
   else if _ax_objop = 'points then ax__trace_points_3d(_ax_obj, _ax_style)
   else if _ax_objop = 'lines then ax__trace_lines_3d(_ax_obj, _ax_style)
@@ -2412,7 +2588,7 @@ ax__graph_parts(obj, dims) := block([a, pos, edges, n, names: false],
 ax__trace_graph(_ax_obj, _ax_style, _ax_dims) := block(
   [_ax_gp, _ax_pos, _ax_edges, _ax_classes, _ax_ecols, _ax_enames, _ax_axes, _ax_ttype, _ax_traces: [], _ax_sz],
   _ax_gp: ax__graph_parts(_ax_obj, _ax_dims),
-  _ax_pos: _ax_gp[1], _ax_edges: _ax_gp[2],
+  _ax_pos: ax__transform_vertices(_ax_style, _ax_gp[1], "ax_graph"), _ax_edges: _ax_gp[2],
   _ax_axes: if _ax_dims = 3 then ["x", "y", "z"] else ["x", "y"],
   _ax_ttype: if _ax_dims = 3 then "scatter3d" else "scatter",
   _ax_classes: unique(map(ax__graph_class, _ax_edges)),
@@ -2834,20 +3010,25 @@ ax__view_counter:  0$
 ax__reactive_loaded_p() :=
   member('function, properties(collect_signals))$
 
-/* All unique signal names referenced by any draw-object argument.
+/* The arguments that may hold signals: draw objects, and a transform for the
+   objects after it */
+ax__may_have_signals(item) := not atom(item)
+  and (ax__is_draw_object(item) or (op(item) = "=" and lhs(item) = 'transform))$
+
+/* All unique signal names referenced by any draw-object argument or transform.
    Returns [] when the reactive package is not loaded. */
 ax__collect_signals_in_args(args_list) := block(
   [all_signals: []],
   if not ax__reactive_loaded_p() then return([]),
   for item in args_list do
-    if not atom(item) and ax__is_draw_object(item) then
+    if ax__may_have_signals(item) then
       for sig in collect_signals(item) do
         if not member(sig, all_signals) then
           all_signals: endcons(sig, all_signals),
   all_signals)$
 
-/* Apply resolve_signals to every draw-object in ARGS_LIST; leave
-   layout / trace options untouched.  Returns a fresh list.
+/* Apply resolve_signals to every draw-object and transform in ARGS_LIST;
+   leave the other options untouched.  Returns a fresh list.
    Each iteration uses a temp variable rather than an inline
    if/then/else so the trailing `,' isn't swallowed by the else
    branch (Maxima parser quirk shared with several other sites). */
@@ -2856,7 +3037,7 @@ ax__resolve_signals_in_args(args_list) := block([out, slot],
   if not ax__reactive_loaded_p() then return(args_list),
   for item in args_list do (
     slot: item,
-    if not atom(item) and ax__is_draw_object(item) then
+    if ax__may_have_signals(item) then
       slot: resolve_signals(item),
     out: endcons(slot, out)
   ),
@@ -2966,10 +3147,12 @@ ax__animate_scatter_only_p(animate_specs, lay) :=
    the traces are built with the parameter left in and each sample puts P
    in with its own values, so the frame comes out as gaps.  An object that
    needs P outside its samples (a range, a label's position) still signals
-   the error. */
+   the error.  A transform given as the name of a function may use the
+   parameter in its body, out of subst's reach, and also gets P this way. */
 ax__build_at_param(_ax_build, _ax_inner, _ax_param, _ax_p, _ax_style) := block(
   [_ax_r: block([errormsg: false],
-                errcatch(apply(_ax_build, [subst(_ax_p, _ax_param, _ax_inner), _ax_style])))],
+                errcatch(apply(_ax_build, [subst(_ax_p, _ax_param, _ax_inner),
+                                           ax__style_at(_ax_style, _ax_param, _ax_p)])))],
   if _ax_r # [] then first(_ax_r)
   else block([ax__sample_subs: cons(_ax_param = _ax_p, ax__sample_subs)],
     apply(_ax_build, [_ax_inner, _ax_style])))$
@@ -3044,6 +3227,7 @@ ax__can_fast_sample_2d(_ax_spec) := block(
      filled_func change the trace shape, so they take the per-frame path */
   if ax__curve_heads([0, 1], [0, 1], _ax_spec[2])[3] # "lines" then return(false),
   if ax__style_get(_ax_spec[2], 'filled_func) # false then return(false),
+  if ax__style_get(_ax_spec[2], 'transform) # false then return(false),
   /* compile_grid's x samples are even in x, not in log(x) */
   if ax__style_get(_ax_spec[2], 'ax__logx) = true then return(false),
   not (?fboundp(compile_grid) = false))$
@@ -3173,6 +3357,9 @@ ax__build_frames_2d(_ax_animate_specs, _ax_param, _ax_param_values, [_ax_lay_opt
   ),
   _ax_frames)$
 
+/* The positions of a 3D label object's items, as they are drawn */
+ax__label_places(_ax_obj, _ax_style) := map(rest, ax__transform_label(_ax_obj, ax__transform_style(_ax_style, 'label, 3)))$
+
 /* An invisible marker trace at every place the labels of a 3D animation
    take.  Aximar gives an animation axes that cover its traces in every
    frame, and Plotly hides a label outside them; labels aren't traces, so
@@ -3180,9 +3367,10 @@ ax__build_frames_2d(_ax_animate_specs, _ax_param, _ax_param_values, [_ax_lay_opt
    work out the axis ranges for equal units. */
 ax__label_extent_json(_ax_lay, _ax_param, _ax_param_values) := block([_ax_pts],
   _ax_pts: apply(append, map(lambda([_ax_e],
-    if _ax_e[3] = false then map(rest, args(_ax_e[4]))
-    else apply(append, map(lambda([_ax_p], map(rest, args(subst(_ax_p, _ax_param, _ax_e[4])))),
-                           _ax_param_values))),
+    if _ax_e[3] = false then _ax_e[4]
+    else apply(append, map(lambda([_ax_p], block([ax__sample_subs: cons(_ax_param = _ax_p, ax__sample_subs)],
+           ax__label_places(subst(_ax_p, _ax_param, _ax_e[3][1]), ax__style_at(_ax_e[3][2], _ax_param, _ax_p)))),
+         _ax_param_values))),
     _ax_lay)),
   sconcat("{", simplode(append(
     makelist(sconcat("\"", ["x", "y", "z"][_ax_k], "\":",
@@ -3501,7 +3689,7 @@ ax__draw3d_impl(ax__args_in, _ax_reuse_view_id) := block(
         _ax_p_lo:    float(_ax_anim_lo),
         _ax_raw0:    ax__build_at_param('ax__build_trace_3d, _ax_inner, _ax_anim_param, _ax_p_lo, _ax_ostyle),
         if ax__layout_result_p(_ax_raw0) then
-          _ax_lay: endcons([ax__layout_result_key(_ax_raw0), first(args(_ax_raw0)), [_ax_inner, _ax_ostyle], _ax_inner], _ax_lay)
+          _ax_lay: endcons([ax__layout_result_key(_ax_raw0), first(args(_ax_raw0)), [_ax_inner, _ax_ostyle], false], _ax_lay)
         else (
           _ax_traces0: if listp(_ax_raw0) then _ax_raw0 else [_ax_raw0],
           _ax_start_idx: length(_ax_traces),
@@ -3513,7 +3701,7 @@ ax__draw3d_impl(ax__args_in, _ax_reuse_view_id) := block(
       block([_ax_result: ax__build_trace_3d(_ax_item, _ax_style)],
         if ax__layout_result_p(_ax_result) then
           _ax_lay: endcons([ax__layout_result_key(_ax_result), first(args(_ax_result)), false,
-                            first(ax__split_object_options(_ax_item, _ax_style))], _ax_lay)
+                            apply(ax__label_places, ax__split_object_options(_ax_item, _ax_style))], _ax_lay)
         else if listp(_ax_result) then
           _ax_traces: append(_ax_traces, _ax_result)
         else
@@ -3728,6 +3916,8 @@ ax_polar([ax__args]) := block(
     else if ax__is_trace_option(_ax_item) then
       _ax_style: ax__apply_option(_ax_style, _ax_item)
   ),
+  if not member(ax__style_get(_ax_style, 'transform), [false, 'none]) then
+    error("ax_polar: transform is not supported"),
   /* Build scatterpolar traces */
   for _ax_expr in _ax_exprs do block(
     [_ax_n, _ax_data, _ax_rs, _ax_thetas_deg],

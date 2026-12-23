@@ -102,6 +102,26 @@ ax_draw3d(
   `name`.
 - For many arrows on a grid, use `ax_vector_field3d`.
 
+#### Transforms
+
+`transform` applies a map of space to `explicit`, `parametric`,
+`parametric_surface`, `points`, `lines`, `label`, `vector`, `polygon` and
+`ax_graph` objects.  It takes the forms `ax_draw2d` does, with three
+coordinates: `[f1, f2, f3, x, y, z]`, a 3 by 3 matrix, a function or a
+`lambda`.
+
+```maxima
+bump: exp(-x^2 - y^2)$
+ax_draw3d(
+  explicit(bump, x, -2, 2, y, -2, 2, color="lightblue"),
+  explicit(bump, x, -2, 2, y, -2, 2, color="orange",
+           transform=[x, y*cos(1) - z*sin(1), y*sin(1) + z*cos(1) + 2, x, y, z]),
+  aspect_ratio=true
+)$
+```
+
+See Transforms in `ax_draw2d` for the rules both share.
+
 #### Colour of Surfaces
 
 Surfaces, isosurfaces and `ax_vector_field3d` cones are coloured by value,
@@ -135,6 +155,7 @@ instead, to stretch one axis.
 | `marker_size` | 6 | Marker size for scatter points |
 | `marker_symbol` | `"circle"` | Marker shape |
 | `name` | auto | Legend entry |
+| `transform` | `none` | A map of space applied to the object (see Transforms) |
 | `nticks` | 50 | Grid resolution (nticks x nticks) |
 
 #### Layout Options
