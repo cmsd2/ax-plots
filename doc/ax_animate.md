@@ -33,8 +33,8 @@ ax_draw3d(animate(
 
 - Curves, points, surfaces and the other trace objects, in 2D and 3D.  The
   object must produce the same number of traces at every frame.
-- In 2D, also `label`, `vector` and shapes (`rectangle`, `ellipse`, `hline`,
-  `vline`).  They are rebuilt for each frame and jump between frames rather
+- Also `label` and `vector` in 2D and 3D, and shapes (`rectangle`, `ellipse`,
+  `hline`, `vline`) in 2D.  They are rebuilt for each frame and jump between frames rather
   than tweening.  A label whose text is a float, such as `label([t, x, y])`,
   shows it to 3 significant figures.
 - `animate` and `reactive` signals can't be combined in one plot.
