@@ -167,6 +167,7 @@ ax_plot2d(x^2, [x, -3, 3], title="Parabola", color="red")$
 * Arrowheads and Filled Areas::
 * Decorations::
 * Diagrams::
+* Transforms::
 * Shapes::
 * Raw Plotly::
 * Data Values::
@@ -251,6 +252,7 @@ File: ax-plots.info,  Node: Function ax_draw2d [args],  Next: Function ax_polar 
      * Arrowheads and Filled Areas::
      * Decorations::
      * Diagrams::
+     * Transforms::
      * Shapes::
      * Raw Plotly::
      * Data Values::
@@ -511,7 +513,7 @@ level: it applies to every later ‘explicit’ until reset with
 ‘filled_func=false’.
 
 
-File: ax-plots.info,  Node: Diagrams,  Next: Shapes,  Prev: Decorations,  Up: Examples
+File: ax-plots.info,  Node: Diagrams,  Next: Transforms,  Prev: Decorations,  Up: Examples
 
 1.3.1.8 Diagrams
 ................
@@ -545,10 +547,61 @@ ax_draw2d(
 )$
 
 
-File: ax-plots.info,  Node: Shapes,  Next: Raw Plotly,  Prev: Diagrams,  Up: Examples
+File: ax-plots.info,  Node: Transforms,  Next: Shapes,  Prev: Diagrams,  Up: Examples
 
-1.3.1.9 Shapes
-..............
+1.3.1.9 Transforms
+..................
+
+‘transform’ applies a map of the plane to an object.  It can be written
+four ways:
+
+Form                          Example
+--------------------------------------------------------------------------
+Expressions, then the names   ‘transform=[x + y, y, x, y]’
+of the coordinates, as in
+the draw package
+A matrix, for a linear map    ‘transform=matrix([0, -1], [1, 0])’
+A function that takes the     ‘transform=f’
+coordinates and returns a
+list
+A ‘lambda’                    ‘transform=lambda([r, a], [r*cos(a),
+                              r*sin(a)])’
+
+At the top level it applies to the objects after it, in a ‘group’ to the
+objects in the group, and in an object to that object alone.  The
+innermost one is used; maps are not composed.  ‘transform=none’ turns it
+off.
+
+polar(r, a) := [r*cos(a), r*sin(a)]$
+ax_draw2d(
+  transform=polar, color="lightgray",
+  makelist(parametric(r, a, a, 0, %pi/2), r, 1, 3),
+  makelist(parametric(r, a, r, 1, 3), a, [0, %pi/8, %pi/4, 3*%pi/8, %pi/2]),
+  rectangle([1.2, 0.2], [1.8, 0.9], color="red", fill_color="rgba(255,0,0,0.3)"),
+  aspect_ratio=true, showlegend=false
+)$
+
+   • ‘explicit’, ‘parametric’, ‘implicit’, ‘points’, ‘lines’, ‘polygon’,
+     ‘rectangle’, ‘ellipse’, ‘label’, ‘vector’ and ‘ax_graph’ take a
+     transform.  The other objects give an error.
+   • ‘lines’, ‘polygon’ and ‘vector’ map their points and join the
+     images with straight segments.  Where a straight segment should
+     become a curve, use ‘parametric’.  The sides of a ‘rectangle’ do
+     curve.
+   • Arrowheads and decorations are added after the map, so they keep
+     their shape.  ‘filled_func=true’ fills to the image of y = 0.
+   • ‘xrange’ and ‘yrange’ are ranges of the image.
+   • The names in a transform are its own: they can be the same as an
+     object's variables, or different.
+   • A point with no real image is a gap.
+   • Inside ‘animate’, a transform can use the parameter (see
+     ‘animate’).
+
+
+File: ax-plots.info,  Node: Shapes,  Next: Raw Plotly,  Prev: Transforms,  Up: Examples
+
+1.3.1.10 Shapes
+...............
 
 ‘rectangle’, ‘ellipse’, ‘hline’ and ‘vline’ are drawn as Plotly layout
 shapes: they never appear in the legend or take hover.  ‘rectangle’ and
@@ -570,7 +623,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Raw Plotly,  Next: Data Values,  Prev: Shapes,  Up: Examples
 
-1.3.1.10 Raw Plotly
+1.3.1.11 Raw Plotly
 ...................
 
 Anything not wrapped by ax-plots can be passed through as JSON:
@@ -587,7 +640,7 @@ ax_draw2d(
 
 File: ax-plots.info,  Node: Data Values,  Next: Conditional Expressions,  Prev: Raw Plotly,  Up: Examples
 
-1.3.1.11 Data Values
+1.3.1.12 Data Values
 ....................
 
 ‘lines’ and ‘points’ data, ‘ax_bar’ heights and ‘ax_histogram’ data may
@@ -601,7 +654,7 @@ gap in a line.  Numeric constants are also accepted in ‘xrange’ /
 
 File: ax-plots.info,  Node: Conditional Expressions,  Next: Implicit Curves,  Prev: Data Values,  Up: Examples
 
-1.3.1.12 Conditional Expressions
+1.3.1.13 Conditional Expressions
 ................................
 
 An expression or value may contain an ‘if’ that can only be decided once
@@ -614,7 +667,7 @@ Maxima can't decide the ‘if’, the plot has a gap.
 
 File: ax-plots.info,  Node: Implicit Curves,  Next: Per-object Options,  Prev: Conditional Expressions,  Up: Examples
 
-1.3.1.13 Implicit Curves
+1.3.1.14 Implicit Curves
 ........................
 
 ‘implicit(eqn, x, xlo, xhi, y, ylo, yhi)’ draws the curve where ‘eqn’
@@ -645,7 +698,7 @@ ax_draw2d(implicit(x*(y - 0.1)/(x - 0.1) + y^2 = 1, x, -2, 2, y, -2, 2),
 
 File: ax-plots.info,  Node: Per-object Options,  Next: Lists and Groups,  Prev: Implicit Curves,  Up: Examples
 
-1.3.1.14 Per-object Options
+1.3.1.15 Per-object Options
 ...........................
 
 Style options can be given as trailing arguments inside an object.  They
@@ -665,7 +718,7 @@ legend.
 
 File: ax-plots.info,  Node: Lists and Groups,  Next: Style Options 2,  Prev: Per-object Options,  Up: Examples
 
-1.3.1.15 Lists and Groups
+1.3.1.16 Lists and Groups
 .........................
 
 Any argument may be a list of objects (and options); lists are spliced
@@ -692,7 +745,7 @@ lists and groups the same way.
 
 File: ax-plots.info,  Node: Style Options 2,  Next: Layout Options 2,  Prev: Lists and Groups,  Up: Examples
 
-1.3.1.16 Style Options
+1.3.1.17 Style Options
 ......................
 
 Options use Plotly-native naming and apply to subsequent objects until
@@ -766,6 +819,8 @@ Option              Default                Description
 ‘filled_func’       false                  ‘explicit’ only: ‘true’ fills
                                            to y = 0, ‘g(x)’ fills
                                            between the curve and g
+‘transform’         ‘none’                 A map of the plane applied to
+                                           the object (see Transforms)
 ‘legendgroup’       none                   Traces with the same group
                                            toggle together in the legend
 ‘colorscale’        none                   Color scale for
@@ -797,7 +852,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 2,  Next: Variable Names,  Prev: Style Options 2,  Up: Examples
 
-1.3.1.17 Layout Options
+1.3.1.18 Layout Options
 .......................
 
 Option                      Description
@@ -865,7 +920,7 @@ Option                      Description
 
 File: ax-plots.info,  Node: Variable Names,  Next: Examples 3,  Prev: Layout Options 2,  Up: Examples
 
-1.3.1.18 Variable Names
+1.3.1.19 Variable Names
 .......................
 
 Maxima evaluates the arguments before ‘ax_draw2d’ sees them.  If you
@@ -902,7 +957,7 @@ File: ax-plots.info,  Node: Function ax_polar expr [var lo hi],  Prev: Function 
 
 File: ax-plots.info,  Node: Examples 3,  Next: Style Options 3,  Prev: Variable Names,  Up: Examples
 
-1.3.1.19 Examples
+1.3.1.20 Examples
 .................
 
 /* Cardioid */
@@ -924,7 +979,7 @@ ax_polar(θ/10, [θ, 0, 6*%pi], title="Archimedean Spiral")$
 
 File: ax-plots.info,  Node: Style Options 3,  Next: Layout Options 3,  Prev: Examples 3,  Up: Examples
 
-1.3.1.20 Style Options
+1.3.1.21 Style Options
 ......................
 
 Option              Default                Description
@@ -941,7 +996,7 @@ Option              Default                Description
 
 File: ax-plots.info,  Node: Layout Options 3,  Prev: Style Options 3,  Up: Examples
 
-1.3.1.21 Layout Options
+1.3.1.22 Layout Options
 .......................
 
 Option                      Description
@@ -998,6 +1053,7 @@ File: ax-plots.info,  Node: Function ax_draw3d [args],  Up: 3D Plotting
      * Supported Draw Objects::
      * Examples: Examples 4.
      * Labels Arrows and Polygons: Labels Arrows and Polygons 2.
+     * Transforms: Transforms 2.
      * Colour of Surfaces::
      * Scale::
      * Style Options: Style Options 4.
@@ -1058,6 +1114,7 @@ Object               Syntax               Description
 
 * Examples 4::
 * Labels Arrows and Polygons 2::
+* Transforms 2::
 * Colour of Surfaces::
 * Scale::
 * Style Options 4::
@@ -1115,7 +1172,7 @@ As in ‘ax_draw2d’, arguments may be lists of objects, and ‘group(obj,
 ..., opt=val, ...)’ applies options to the objects in it only.
 
 
-File: ax-plots.info,  Node: Labels Arrows and Polygons 2,  Next: Colour of Surfaces,  Prev: Examples 4,  Up: Supported Draw Objects
+File: ax-plots.info,  Node: Labels Arrows and Polygons 2,  Next: Transforms 2,  Prev: Examples 4,  Up: Supported Draw Objects
 
 1.4.1.2 Labels, Arrows and Polygons
 ...................................
@@ -1150,9 +1207,31 @@ ax_draw3d(
    • For many arrows on a grid, use ‘ax_vector_field3d’.
 
 
-File: ax-plots.info,  Node: Colour of Surfaces,  Next: Scale,  Prev: Labels Arrows and Polygons 2,  Up: Supported Draw Objects
+File: ax-plots.info,  Node: Transforms 2,  Next: Colour of Surfaces,  Prev: Labels Arrows and Polygons 2,  Up: Supported Draw Objects
 
-1.4.1.3 Colour of Surfaces
+1.4.1.3 Transforms
+..................
+
+‘transform’ applies a map of space to ‘explicit’, ‘parametric’,
+‘parametric_surface’, ‘points’, ‘lines’, ‘label’, ‘vector’, ‘polygon’
+and ‘ax_graph’ objects.  It takes the forms ‘ax_draw2d’ does, with three
+coordinates: ‘[f1, f2, f3, x, y, z]’, a 3 by 3 matrix, a function or a
+‘lambda’.
+
+bump: exp(-x^2 - y^2)$
+ax_draw3d(
+  explicit(bump, x, -2, 2, y, -2, 2, color="lightblue"),
+  explicit(bump, x, -2, 2, y, -2, 2, color="orange",
+           transform=[x, y*cos(1) - z*sin(1), y*sin(1) + z*cos(1) + 2, x, y, z]),
+  aspect_ratio=true
+)$
+
+See Transforms in ‘ax_draw2d’ for the rules both share.
+
+
+File: ax-plots.info,  Node: Colour of Surfaces,  Next: Scale,  Prev: Transforms 2,  Up: Supported Draw Objects
+
+1.4.1.4 Colour of Surfaces
 ..........................
 
 Surfaces, isosurfaces and ‘ax_vector_field3d’ cones are coloured by
@@ -1167,7 +1246,7 @@ surface alone.
 
 File: ax-plots.info,  Node: Scale,  Next: Style Options 4,  Prev: Colour of Surfaces,  Up: Supported Draw Objects
 
-1.4.1.4 Scale
+1.4.1.5 Scale
 .............
 
 Plotly draws the three axes with equal units, unless one side of the box
@@ -1180,7 +1259,7 @@ instead, to stretch one axis.
 
 File: ax-plots.info,  Node: Style Options 4,  Next: Layout Options 4,  Prev: Scale,  Up: Supported Draw Objects
 
-1.4.1.5 Style Options
+1.4.1.6 Style Options
 .....................
 
 Option              Default                Description
@@ -1201,13 +1280,15 @@ Option              Default                Description
                                            points
 ‘marker_symbol’     ‘"circle"’             Marker shape
 ‘name’              auto                   Legend entry
+‘transform’         ‘none’                 A map of space applied to the
+                                           object (see Transforms)
 ‘nticks’            50                     Grid resolution (nticks x
                                            nticks)
 
 
 File: ax-plots.info,  Node: Layout Options 4,  Prev: Style Options 4,  Up: Supported Draw Objects
 
-1.4.1.6 Layout Options
+1.4.1.7 Layout Options
 ......................
 
 Option                      Description
@@ -1305,6 +1386,16 @@ ax_draw2d(
   aspect_ratio=true, xrange=[-1.6, 1.6], yrange=[-1.6, 1.6], slider_label="t"
 )$
 
+/* The lines t = const and x = const as a moving observer sees them */
+boost: [x*cosh(ph) + t*sinh(ph), x*sinh(ph) + t*cosh(ph), x, t]$
+ax_draw2d(
+  transform=boost, color="steelblue",
+  makelist(animate(lines([[-9, k], [9, k]]), [ph, 0, 1.2, 40]), k, -3, 3),
+  makelist(animate(lines([[k, -9], [k, 9]]), [ph, 0, 1.2, 40]), k, -3, 3),
+  lines([[-3, -3], [3, 3]], color="orange", transform=none),
+  xrange=[-3, 3], yrange=[-3, 3], aspect_ratio=true, showlegend=false
+)$
+
 /* A surface in 3D */
 ax_draw3d(animate(
   explicit(sin(k*x)*cos(y), x, -%pi, %pi, y, -%pi, %pi), [k, 0.5, 2.0]),
@@ -1328,6 +1419,9 @@ File: ax-plots.info,  Node: What can be animated,  Next: Playback options,  Up: 
      and jump between frames rather than tweening.  A label whose text
      is a float, such as ‘label([t, x, y])’, shows it to 3 significant
      figures.
+   • A ‘transform’ that uses the parameter moves everything it applies
+     to, as in the grid below.  It can be anywhere a style option can:
+     in the object, in a ‘group’ or at the top level.
    • ‘animate’ and ‘reactive’ signals can't be combined in one plot.
 
 An animated object's legend entry shows its expression with the
@@ -1343,12 +1437,12 @@ for all frames at once by ‘numerics’' ‘compile_grid’, which is several
 times faster for long animations.  This needs a ‘numerics’ with
 ‘compile_grid’ (published to the mxpm index on 2026-10-19).  An
 ‘explicit’ whose expression contains an ‘if’ is sampled frame by frame
-instead, since ‘compile_grid’ doesn't decide the ‘if’, and so is one on
-a plot with ‘logx=true’, whose samples are spaced evenly in log(x).
-Where the curve has no value (a pole, ‘log(0)’, a complex number) the
-frame has a gap, as a static plot does: numerics 0.2.2 and later mark
-those samples for the fast path, and with earlier numerics the animation
-is sampled frame by frame.
+instead, since ‘compile_grid’ doesn't decide the ‘if’.  So is one with a
+‘transform’, and one on a plot with ‘logx=true’, whose samples are
+spaced evenly in log(x).  Where the curve has no value (a pole,
+‘log(0)’, a complex number) the frame has a gap, as a static plot does:
+numerics 0.2.2 and later mark those samples for the fast path, and with
+earlier numerics the animation is sampled frame by frame.
 
 A parameter value at which the expression has no value for any x, such
 as ‘k = 0’ in ‘log(k) + x’ or ‘sin(k*x)/k’, gives a frame that is all
@@ -2271,85 +2365,87 @@ Node: Calling Conventions1301
 Node: 2D Plotting2887
 Node: Function ax_plot2d y1 x1 y2 x2 ... options3160
 Node: Examples4335
-Node: Style Options5598
-Node: Layout Options6711
-Node: Function ax_draw2d [args]8220
-Node: Supported Objects9062
-Node: Examples 212077
-Node: Labels Arrows and Polygons13579
-Node: Arrowheads and Filled Areas16015
-Node: Decorations17185
-Node: Diagrams19584
-Node: Shapes21176
-Node: Raw Plotly22088
-Node: Data Values22671
-Node: Conditional Expressions23354
-Node: Implicit Curves23974
-Node: Per-object Options25546
-Node: Lists and Groups26193
-Node: Style Options 227140
-Node: Layout Options 233782
-Node: Variable Names37847
-Node: Function ax_polar expr [var lo hi]38640
-Node: Examples 339256
-Node: Style Options 339719
-Node: Layout Options 340525
-Node: 3D Plotting42313
-Node: Function ax_draw3d [args]42506
-Node: Supported Draw Objects42988
-Node: Examples 445702
-Node: Labels Arrows and Polygons 247567
-Node: Colour of Surfaces49317
-Node: Scale49960
-Node: Style Options 450486
-Node: Layout Options 451946
-Node: Animation and Interaction54519
-Node: Function animate object [param lo hi] / animate object [param lo hi n]54811
-Node: Examples 555750
-Node: What can be animated56548
-Node: Playback options58616
-Node: Reactive plots59755
-Node: Examples 661284
-Node: How it works62596
-Node: Statistical Charts63380
-Node: Function ax_bar categories values63898
-Node: Examples 764687
-Node: Relevant Options65956
-Node: Layout Options 566379
-Node: Function ax_histogram data66883
-Node: Examples 867404
-Node: Relevant Options 268063
-Node: Layout Options 668459
-Node: Function ax_heatmap z_matrix68963
-Node: Examples 969649
-Node: Relevant Options 370161
-Node: Function ax_box data / ax_box data category70969
-Node: Examples 1071557
-Node: Relevant Options 471976
-Node: Function ax_violin data / ax_violin data category72875
-Node: Examples 1173486
-Node: Relevant Options 573841
-Node: Function ax_pie values / ax_pie values labels74542
-Node: Examples 1275098
-Node: Relevant Options 675397
-Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors76000
-Node: Examples 1376619
-Node: Relevant Options 777039
-Node: Field Plots77536
-Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi77862
-Node: Examples 1478444
-Node: Relevant Options 878994
-Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi79815
-Node: Examples 1580401
-Node: Relevant Options 981080
-Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi81895
-Node: Examples 1683002
-Node: Relevant Options 1083438
-Node: Graphs84459
-Node: Function ax_graph positions edges84611
-Node: Examples 1786850
-Node: Relevant Options 1187863
-Node: Function and variable index89140
+Node: Style Options5613
+Node: Layout Options6726
+Node: Function ax_draw2d [args]8235
+Node: Supported Objects9097
+Node: Examples 212112
+Node: Labels Arrows and Polygons13614
+Node: Arrowheads and Filled Areas16050
+Node: Decorations17220
+Node: Diagrams19619
+Node: Transforms21215
+Node: Shapes23410
+Node: Raw Plotly24326
+Node: Data Values24909
+Node: Conditional Expressions25592
+Node: Implicit Curves26212
+Node: Per-object Options27784
+Node: Lists and Groups28431
+Node: Style Options 229378
+Node: Layout Options 236172
+Node: Variable Names40237
+Node: Function ax_polar expr [var lo hi]41030
+Node: Examples 341646
+Node: Style Options 342109
+Node: Layout Options 342915
+Node: 3D Plotting44703
+Node: Function ax_draw3d [args]44896
+Node: Supported Draw Objects45411
+Node: Examples 448142
+Node: Labels Arrows and Polygons 250007
+Node: Transforms 251751
+Node: Colour of Surfaces52579
+Node: Scale53206
+Node: Style Options 453732
+Node: Layout Options 455340
+Node: Animation and Interaction57913
+Node: Function animate object [param lo hi] / animate object [param lo hi n]58205
+Node: Examples 559144
+Node: What can be animated60412
+Node: Playback options62716
+Node: Reactive plots63855
+Node: Examples 665384
+Node: How it works66696
+Node: Statistical Charts67480
+Node: Function ax_bar categories values67998
+Node: Examples 768787
+Node: Relevant Options70056
+Node: Layout Options 570479
+Node: Function ax_histogram data70983
+Node: Examples 871504
+Node: Relevant Options 272163
+Node: Layout Options 672559
+Node: Function ax_heatmap z_matrix73063
+Node: Examples 973749
+Node: Relevant Options 374261
+Node: Function ax_box data / ax_box data category75069
+Node: Examples 1075657
+Node: Relevant Options 476076
+Node: Function ax_violin data / ax_violin data category76975
+Node: Examples 1177586
+Node: Relevant Options 577941
+Node: Function ax_pie values / ax_pie values labels78642
+Node: Examples 1279198
+Node: Relevant Options 679497
+Node: Function ax_error_bar xs ys y_errors / ax_error_bar xs ys y_errors x_errors80100
+Node: Examples 1380719
+Node: Relevant Options 781139
+Node: Field Plots81636
+Node: Function ax_contour expr xvar xlo xhi yvar ylo yhi81962
+Node: Examples 1482544
+Node: Relevant Options 883094
+Node: Function ax_vector_field Fx Fy xvar xlo xhi yvar ylo yhi83915
+Node: Examples 1584501
+Node: Relevant Options 985180
+Node: Function ax_streamline Fx Fy xvar xlo xhi yvar ylo yhi85995
+Node: Examples 1687102
+Node: Relevant Options 1087538
+Node: Graphs88559
+Node: Function ax_graph positions edges88711
+Node: Examples 1790950
+Node: Relevant Options 1191963
+Node: Function and variable index93240
 
 End Tag Table
 
