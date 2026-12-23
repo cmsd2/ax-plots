@@ -234,6 +234,47 @@ ax_draw2d(
 )$
 ```
 
+#### Transforms
+
+`transform` applies a map of the plane to an object.  It can be written four
+ways:
+
+| Form | Example |
+|------|---------|
+| Expressions, then the names of the coordinates, as in the draw package | `transform=[x + y, y, x, y]` |
+| A matrix, for a linear map | `transform=matrix([0, -1], [1, 0])` |
+| A function that takes the coordinates and returns a list | `transform=f` |
+| A `lambda` | `transform=lambda([r, a], [r*cos(a), r*sin(a)])` |
+
+At the top level it applies to the objects after it, in a `group` to the
+objects in the group, and in an object to that object alone.  The innermost
+one is used; maps are not composed.  `transform=none` turns it off.
+
+```maxima
+polar(r, a) := [r*cos(a), r*sin(a)]$
+ax_draw2d(
+  transform=polar, color="lightgray",
+  makelist(parametric(r, a, a, 0, %pi/2), r, 1, 3),
+  makelist(parametric(r, a, r, 1, 3), a, [0, %pi/8, %pi/4, 3*%pi/8, %pi/2]),
+  rectangle([1.2, 0.2], [1.8, 0.9], color="red", fill_color="rgba(255,0,0,0.3)"),
+  aspect_ratio=true, showlegend=false
+)$
+```
+
+- `explicit`, `parametric`, `implicit`, `points`, `lines`, `polygon`,
+  `rectangle`, `ellipse`, `label`, `vector` and `ax_graph` take a transform.
+  The other objects give an error.
+- `lines`, `polygon` and `vector` map their points and join the images with
+  straight segments.  Where a straight segment should become a curve, use
+  `parametric`.  The sides of a `rectangle` do curve.
+- Arrowheads and decorations are added after the map, so they keep their
+  shape.  `filled_func=true` fills to the image of y = 0.
+- `xrange` and `yrange` are ranges of the image.
+- The names in a transform are its own: they can be the same as an object's
+  variables, or different.
+- A point with no real image is a gap.
+- Inside `animate`, a transform can use the parameter (see `animate`).
+
 #### Shapes
 
 `rectangle`, `ellipse`, `hline` and `vline` are drawn as Plotly layout
@@ -396,6 +437,7 @@ Options use Plotly-native naming and apply to subsequent objects until overridde
 | `line_shape` | `"linear"` | Line interpolation: `"linear"`, `"spline"`, or steps `"hv"`, `"vh"`, `"hvh"`, `"vhv"` |
 | `layer` | `"above"` | Shapes: draw `"above"` or `"below"` the data |
 | `filled_func` | false | `explicit` only: `true` fills to y = 0, `g(x)` fills between the curve and g |
+| `transform` | `none` | A map of the plane applied to the object (see Transforms) |
 | `legendgroup` | none | Traces with the same group toggle together in the legend |
 | `colorscale` | none | Color scale for contour/heatmap (e.g. `"Viridis"`, `"Hot"`) |
 | `showscale` | auto | Show/hide colorbar for contour/heatmap |

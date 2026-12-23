@@ -1628,3 +1628,153 @@ block([j: ax__t_fig(lambda([], ax_draw3d(animate(vector([0,0,0], [0,0,t]), [t, 0
   ax__t_has(j, "\"layout\":{\"scene\":{\"annotations\":[{\"text\":\"tip\",\"x\":0.0,\"y\":0.0,\"z\":2.0,\"showarrow\":false},{\"text\":\"O\"",
             "\"x\":[0.0,0.0,3.0],\"y\":[0.0,0.0,0.0],\"z\":[0.0,2.0,0.0],\"type\":\"scatter3d\",\"mode\":\"markers\""));
 [true, true];
+
+/* --- transform ----------------------------------------------------------- */
+
+/* the forms of a map: draw's list, a matrix, a function's name, a lambda.
+   Each turns the plane a quarter turn. */
+(ax__t_turn(x, y) := [-y, x],
+ ax__t_forms: ['[-y, x, x, y], matrix([0, -1], [1, 0]), 'ax__t_turn, lambda([x, y], [-y, x])],
+ ax__t_b2(o) := ax__build_trace_2d(o, ax__default_style()),
+ ax__t_b3(o) := ax__build_trace_3d(o, ax__default_style()), true);
+true;
+
+map(lambda([t], ax__t_has(ax__t_b2(funmake('lines, [[[1, 1], [2, 3]], 'transform = t])),
+                          "\"x\":[-1.0,-3.0],\"y\":[1.0,2.0]")), ax__t_forms);
+[[true], [true], [true], [true]];
+
+/* each object in 2D takes one, before its arrowheads are worked out */
+(ax__t_m(o) := ax__t_b2(funmake(op(o), endcons('transform = '[10*x, y + 1, x, y], args(o)))), true);
+true;
+
+ax__t_has(ax__t_m(explicit(x^2, x, 0, 2, nticks = 3)), "\"x\":[0.0,10.0,20.0],\"y\":[1.0,2.0,5.0]");
+[true];
+
+ax__t_has(ax__t_m(parametric(t, 2*t, t, 0, 1, nticks = 2)), "\"x\":[0.0,10.0],\"y\":[1.0,3.0]");
+[true];
+
+ax__t_has(ax__t_m(points([[1, 2]])), "\"x\":[10.0],\"y\":[3.0]");
+[true];
+
+ax__t_has(ax__t_m(polygon([[0,0],[1,0],[1,1]])), "\"x\":[0.0,10.0,10.0,0.0],\"y\":[1.0,1.0,2.0,1.0]");
+[true];
+
+ax__t_has(first(first(args(ax__t_m(vector([1, 1], [1, 2]))))), "\"x\":20.0,\"y\":4.0,\"ax\":10.0,\"ay\":2.0");
+[true];
+
+ax__t_has(first(first(args(ax__t_m(label(["P", 1, 1]))))), "\"text\":\"P\",\"x\":10.0,\"y\":2.0");
+[true];
+
+/* the head points along the image, not along the curve as given */
+is(ax__t_m(lines([[0,0],[1,1]], head_end = true))
+   = ax__t_b2(lines([[0,1],[10,2]], head_end = true)));
+true;
+
+/* an implicit curve and the vertices of a graph move */
+block([xs: ax__transform_columns([['transform, [['x + 5, 'y], ['x, 'y]]]],
+                 ax__implicit_curves_2d(x^2 + y^2 = 1, x, -2, 2, y, -2, 2, 40))],
+  is(lmax(map(lambda([a, b], if numberp(a) then abs((a - 5)^2 + b^2 - 1) else 0), xs[1], xs[2])) < 1e-6));
+true;
+
+map(lambda([t], ax__t_has(t, "\"x\":[5.0,6.0")), ax__t_b2(ax_graph([[0,0],[1,0]], [[1,2]], transform = [x + 5, y, x, y])));
+[[true], [true]];
+
+/* a rectangle's sides and an ellipse are drawn from points, so they can curve */
+block([p: first(first(args(ax__t_b2(rectangle([1, 0], [2, 1], transform = lambda([r, a], [r*cos(a), r*sin(a)]))))))],
+  append(ax__t_has(p, "\"type\":\"path\"", "M 1.0,0.0 L 1.025,0.0 L", " Z\""),
+         ax__t_has(first(first(args(ax__t_m(ellipse(0, 0, 1, 1))))), "\"type\":\"path\"", "M 10.0,1.0 L"),
+         ax__t_has(first(first(args(ax__t_m(ellipse(0, 0, 1, 1, 0, 90))))), "\"type\":\"path\"", "M 0.0,1.0 L")));
+[true, true, true, true, true, true, true];
+
+/* filled_func fills to the image of y = 0 */
+block([t: ax__t_m(explicit(x, x, 0, 1, nticks = 2, filled_func = true))],
+  [ax__t_has(t[1], "\"y\":[1.0,1.0]"), ax__t_has(t[2], "\"y\":[1.0,2.0]", "\"fill\":\"tonexty\"")]);
+[[true], [true, true]];
+
+/* 3D: a surface given by an expression gets an x and a y for each point */
+(ax__t_m3(o) := ax__t_b3(funmake(op(o), endcons('transform = '[x + 10, y, 2*z, x, y, z], args(o)))), true);
+true;
+
+ax__t_has(ax__t_m3(explicit(x + y, x, 0, 1, y, 0, 1, nticks = 2)),
+          "\"x\":[[10.0,11.0],[10.0,11.0]]", "\"y\":[[0.0,0.0],[1.0,1.0]]", "\"z\":[[0.0,2.0],[2.0,4.0]]");
+[true, true, true];
+
+ax__t_has(ax__t_m3(parametric_surface(u, v, 1, u, 0, 1, v, 0, 1, nticks = 2)),
+          "\"x\":[[10.0,10.0],[11.0,11.0]]", "\"z\":[[2.0,2.0],[2.0,2.0]]");
+[true, true];
+
+map(lambda([o], first(ax__t_has(ax__t_m3(o), "\"x\":[11.0,12.0],\"y\":[1.0,2.0],\"z\":[2.0,4.0]"))),
+    [lines([[1,1,1],[2,2,2]]), points([[1,1,1],[2,2,2]]), parametric(t, t, t, t, 1, 2, nticks = 2)]);
+[true, true, true];
+
+[is(ax__t_m3(vector([0,0,0], [1,0,1])) = ax__t_b3(vector([10,0,0], [1,0,2]))),
+ is(ax__t_m3(polygon([[0,0,0],[1,0,0],[0,1,1]])) = ax__t_b3(polygon([[10,0,0],[11,0,0],[10,1,2]]))),
+ is(ax__t_m3(label(["P", 1, 1, 1])) = ax__t_b3(label(["P", 11, 1, 2])))];
+[true, true, true];
+
+/* a map reaches the objects after it; one in the object wins, none is none */
+ax__t_has(ax__t_fig(lambda([], ax_draw2d(lines([[1,1],[2,2]]), transform = [-x, y, x, y], lines([[1,1],[2,2]]),
+              lines([[1,1],[2,2]], transform = none), group(points([[3,1]]), transform = [x, 7, x, y])))),
+          "\"x\":[1.0,2.0]", "\"x\":[-1.0,-2.0]", "\"x\":[3.0],\"y\":[7.0]");
+[true, true, true];
+
+/* a point without a real image is a gap */
+[ax__t_has(ax__t_b2(lines([[-1,0],[1,0]], transform = [sqrt(x), y, x, y])), "\"x\":[null,1.0],\"y\":[null,0.0]"),
+ ax__t_has(ax__t_b2(lines([[0,0],[1,0]], transform = lambda([x, y], [1/x, y]))), "\"x\":[null,1.0],\"y\":[null,0.0]")];
+[[true], [true]];
+
+/* names: the coordinates of a map and those of an object don't meet, nor do
+   ax-plots' own names */
+block([_ax_q: 3, _ax_t: 4, k: 2],
+  ax__t_has(ax__t_b2(explicit(y, y, 1, 2, nticks = 2, transform = [k*y, x, x, y])), "\"x\":[2.0,4.0],\"y\":[1.0,2.0]"));
+[true];
+
+/* animation: the parameter in each form of map, and in the body of a named one */
+(ax__t_slide(x, y) := [x + k, y], true);
+true;
+
+map(lambda([t], ax__t_has(ax__t_fig(lambda([], ax_draw2d('transform = t, animate(lines([[0,0],[1,1]]), [k, 0, 2, 3]),
+                animate(label(["P", 0, 0]), [k, 0, 2, 3])))),
+      "\"name\":\"2\",\"data\":[{\"x\":[2.0,3.0],\"y\":[0.0,1.0]", "\"text\":\"P\",\"x\":2.0,\"y\":0.0")),
+    ['[x + k, y, x, y], lambda([x, y], [x + k, y]), 'ax__t_slide]);
+[[true, true], [true, true], [true, true]];
+
+/* explicit is sampled frame by frame, not in bulk, when it has a map */
+[ax__can_fast_sample_2d([explicit(k*x, x, 0, 1), ax__style_set(ax__default_style(), 'transform, '[y, x, x, y])]),
+ ax__t_has(ax__t_fig(lambda([], ax_draw2d(animate(explicit(k*x, x, 0, 1, nticks = 2, transform = [y, x, x, y]), [k, 1, 2, 2])))),
+           "\"name\":\"1\",\"data\":[{\"x\":[0.0,2.0],\"y\":[0.0,1.0]")];
+[false, [true]];
+
+/* a map that names the parameter as a coordinate keeps it as one */
+ax__t_has(ax__t_fig(lambda([], ax_draw2d(animate(lines([[0,0],[k,1]], transform = [2*k, y, k, y]), [k, 1, 3, 2])))),
+          "\"name\":\"1\",\"data\":[{\"x\":[0.0,6.0]");
+[true];
+
+/* the invisible trace of an animated 3D plot goes where the labels are drawn */
+ax__t_has(ax__t_fig(lambda([], ax_draw3d(transform = [x + k, y, z, x, y, z], animate(label(["a", 1, 1, 1]), [k, 0, 1, 2]),
+                                         label(["b", 2, 2, 2], transform = [-x, y, z, x, y, z])))),
+          "\"x\":[1.0,2.0,-2.0],\"y\":[1.0,1.0,2.0]");
+[true];
+
+/* a signal in a map at the top level registers the view */
+if not ax__t_reactive then [1, [true]] else
+ (reactive_reset(), ax__clear_views(),
+  widget_slider("tsig", 2, 5),
+  block([j: ax__t_fig(lambda([], ax_draw2d(transform = [x*signal("tsig"), y, x, y], lines([[1,1],[2,2]]))))],
+    [length(ax__view_registry), ax__t_has(j, "\"x\":[2.0,4.0]")]));
+[1, [true]];
+
+/* not a map: the wrong size, a value for a coordinate's name, text, a name
+   without a value, a result that isn't a point */
+map(lambda([t], errcatch(block([errormsg: false], ax__t_b2(funmake('lines, [[[0,0],[1,1]], 'transform = t]))))),
+    ['[x, y, z, x, y, z], '[x, y, x, x], [x, y, 5, y], matrix([1,0,0],[0,1,0]), "flip", 'zz9_undefined,
+     '[x + zz9, y, x, y], lambda([x, y], [x]), lambda([x], [x, x])]);
+[[], [], [], [], [], [], [], [], []];
+
+/* objects Plotly draws from a grid or from statistics can't take one, nor can
+   an arrow whose end has no image */
+[errcatch(block([errormsg: false], ax__t_m(ax_contour(x*y, x, 0, 1, y, 0, 1)))),
+ errcatch(block([errormsg: false], ax__t_m3(implicit(x = 0, x, 0, 1, y, 0, 1, z, 0, 1)))),
+ errcatch(block([errormsg: false], ax__t_b2(vector([0,0], [1,1], transform = [1/x, y, x, y])))),
+ errcatch(block([errormsg: false], ax_polar(1, [t, 0, 1], transform = [x, y, x, y])))];
+[[], [], [], []];
