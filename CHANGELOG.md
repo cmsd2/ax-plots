@@ -7,6 +7,8 @@ compatibility).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Added
 
 - **Labels, arrows and polygons in `ax_draw3d`**: `label`, `vector` and
@@ -305,7 +307,8 @@ The first version, unchanged in number while these were added:
 - Reactive views: plots containing `reactive` signals carry `_reactive`
   metadata, so a host can show widgets and redraw the plot.
 
-[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/cmsd2/ax-plots/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/cmsd2/ax-plots/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/cmsd2/ax-plots/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/cmsd2/ax-plots/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/cmsd2/ax-plots/compare/v0.3.1...v0.3.2
